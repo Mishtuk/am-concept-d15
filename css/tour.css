@@ -1,0 +1,167 @@
+/* 3D build-phase tour. Colours come only from custom properties (with fallbacks) so the page theme drives it.
+   DESIGN section 9: no shadows, no glass blur, no pills, no gradients (crop marks are the one drawn exception, in site.css .frame). */
+.tour {
+  display: grid;
+  gap: 16px;
+  color: var(--text);
+  min-width: 0;
+}
+.tour *, .tour *::before, .tour *::after, .tour-buildings *, .tour-phasebar *, .tour-under *, .tour-card * { box-sizing: border-box; }
+.tour fieldset, fieldset.tour-buildings, fieldset.tour-steps { border: 0; margin: 0; padding: 0; min-width: 0; }
+.tour [hidden], .tour-buildings [hidden], .tour-phasebar [hidden], .tour-under [hidden], .tour-card[hidden], .tour-card [hidden] { display: none !important; }
+.tour-btn[hidden] { display: none; }
+.tour-vh {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.tour-legend {
+  float: left; width: 100%; padding: 0; margin: 0 0 8px;
+  font-size: 0.875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+.tour-legend + * { clear: both; }
+
+/* segmented radio groups (building, view): same look as the site's .seg */
+.tour-segs, .tour-views { display: inline-flex; flex-wrap: nowrap; }
+.tour-seg { position: relative; display: inline-flex; cursor: pointer; }
+.tour-seg + .tour-seg { margin-left: -2px; }
+.tour-seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 3; }
+.tour-seg span {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 16px;
+  border: 2px solid var(--field); background: var(--surface); color: var(--text);
+  font-weight: 700; font-size: 0.875rem; line-height: 1.15; text-align: center;
+}
+.tour-seg:first-child span { border-radius: var(--radius) 0 0 var(--radius); }
+.tour-seg:last-child span { border-radius: 0 var(--radius) var(--radius) 0; }
+.tour-seg input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); position: relative; z-index: 1; }
+.tour-seg input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 3px; z-index: 2; position: relative; }
+
+/* buttons: like .btn-2 */
+.tour-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; min-width: 48px; padding: 0 16px; margin: 0;
+  border: 2px solid var(--text); border-radius: var(--radius); background: var(--surface); color: var(--text);
+  font: inherit; font-weight: 700; font-size: 1rem; line-height: 1.1; cursor: pointer;
+}
+.tour-btn:hover { background: color-mix(in srgb, var(--surface) 88%, var(--text)); }
+.tour-btn:active { transform: translateY(1px); }
+.tour-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.tour-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.tour-icon-btn { padding: 0; width: 48px; }
+.tour-ico { width: 20px; height: 20px; flex: none; }
+
+/* stage: the canvas box, the tools and the pad. Controls sit under the canvas; from 1100px the tools sit on it, top-left. */
+.tour-stagebox { position: relative; display: grid; gap: 12px; min-width: 0; }
+.tour-stage {
+  position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--tour-sky, #e6ecf2);
+}
+.tour-canvas { display: block; width: 100%; height: 100%; cursor: grab; outline: none; touch-action: pan-y; }
+.tour-canvas:active { cursor: grabbing; }
+.tour-canvas:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.tour-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.tour-pad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 48px); gap: 6px; justify-content: end; }
+.tour-pad[hidden] { display: none; }
+.tour-pad [data-move="tl"] { grid-area: 1 / 1; }
+.tour-pad [data-move="f"] { grid-area: 1 / 2; }
+.tour-pad [data-move="tr"] { grid-area: 1 / 3; }
+.tour-pad [data-move="b"] { grid-area: 2 / 2; }
+.tour-pad .tour-btn { touch-action: none; user-select: none; -webkit-user-select: none; }
+@media (min-width: 1100px) {
+  .tour-tools, .tour-pad { position: absolute; z-index: 4; }
+  .tour-tools { top: 12px; left: 12px; padding: 8px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 92%, transparent); }
+  .tour-pad { right: 12px; bottom: 12px; }
+}
+.tour-hint { margin: 0; font-size: 0.875rem; line-height: 1.4; color: var(--muted); max-width: 70ch; }
+.tour-hint.is-flash { color: var(--text); font-weight: 700; }
+.tour-under { display: grid; gap: 8px; justify-items: start; }
+.tour-under:empty { display: none; }
+
+/* hotspots: numbered dots (real buttons) over the canvas */
+.tour-hotspots { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.tour-hot {
+  position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; padding: 0; margin: 0;
+  display: grid; place-items: center; border: 0; background: none; cursor: pointer; pointer-events: auto;
+  color: inherit; font: inherit; will-change: transform;
+}
+.tour-hot-dot {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink); border: 2px solid var(--surface);
+  font-size: 0.8rem; font-weight: 700;
+}
+.tour-hot-l {
+  position: absolute; left: 44px; top: 50%; transform: translateY(-50%); white-space: nowrap;
+  padding: 6px 10px; border-radius: var(--radius); background: var(--surface); color: var(--text); border: 1px solid var(--line);
+  font-size: 0.875rem; font-weight: 700; opacity: 0; pointer-events: none;
+}
+.tour-hot:hover .tour-hot-l, .tour-hot:focus-visible .tour-hot-l, .tour-hot[aria-expanded="true"] .tour-hot-l { opacity: 1; }
+.tour-hot[aria-expanded="true"] .tour-hot-dot { border-color: var(--text); }
+.tour-hot:focus-visible { outline: 3px solid var(--focus); outline-offset: -2px; border-radius: 50%; }
+
+/* hotspot card: in the page's panel when the page gives a slot (text never sits on the canvas); a solid panel on the stage otherwise */
+.tour-card {
+  position: relative; padding: 14px 56px 16px 16px; background: var(--surface); border: 1px solid var(--line);
+  border-left: 2px solid var(--accent); outline: none;
+}
+.tour-stage .tour-card { position: absolute; z-index: 3; left: 12px; bottom: 12px; width: min(360px, calc(100% - 24px)); }
+.tour-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.tour-card-t { margin: 0 0 4px; font-weight: 700; font-size: 1rem; }
+.tour-card-b { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--muted); }
+.tour-card-x { position: absolute; top: 0; right: 0; border-color: transparent; background: transparent; }
+.tour-card-a { margin-top: 12px; text-decoration: none; border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.tour-card-a:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+
+/* phase stepper: seven steps on a dimension string */
+.tour-phasebar { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: 12px 24px; }
+.tour-rule { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.tour-step {
+  position: relative; display: flex; flex-direction: column; align-items: center; min-height: 64px; padding: 0 2px;
+  cursor: pointer; text-align: center;
+}
+.tour-step::before {   /* the dimension string */
+  content: ""; position: absolute; top: 23px; left: 0; right: 0; height: 2px; background: var(--line);
+}
+.tour-step::after {   /* a tick per phase */
+  content: ""; position: absolute; top: 16px; left: 0; width: 2px; height: 16px; background: var(--accent);
+}
+.tour-step[data-done]::before { background: var(--accent); }
+.tour-step input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 3; }
+.tour-step-n {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius);
+  background: var(--bg, var(--surface)); border: 2px solid var(--field); color: var(--text);
+  font: 700 1.25rem/1 var(--font-display, inherit); font-variant-numeric: tabular-nums;
+}
+.tour-step[data-done] .tour-step-n { border-color: var(--accent); color: var(--accent); }
+.tour-step input:checked ~ .tour-step-n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tour-step input:focus-visible ~ .tour-step-n { outline: 3px solid var(--focus); outline-offset: 3px; }
+.tour-step-t { display: none; margin-top: 6px; font-size: 0.875rem; line-height: 1.25; color: var(--muted); }
+.tour-step input:checked ~ .tour-step-t { color: var(--text); font-weight: 700; }
+.tour-step:has(input:disabled) { opacity: .4; cursor: not-allowed; }
+.tour-step input:disabled { cursor: not-allowed; }
+@media (min-width: 640px) { .tour-step-t { display: block; } }
+.tour-prevnext { display: flex; flex-wrap: wrap; gap: 8px; }
+.tour-prevnext .tour-btn { position: relative; }   /* keeps the screen-reader-only " phase" inside its button */
+@media (max-width: 639px) {
+  .tour-prevnext { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* Play all spans its own row, then Previous and Next side by side (DOM order kept: no focus-order mismatch) */
+  .tour-prevnext .tour-btn { white-space: nowrap; padding: 0 12px; }
+  .tour-prevnext [data-jump7] { grid-column: 1 / -1; white-space: normal; }
+  .tour-prevnext [data-act=play] { grid-column: 1 / -1; }
+  /* seven equal cells with a gap; the string runs centre to centre (inset half a cell) and the per-phase ticks go */
+  .tour-rule { gap: 4px; }
+  .tour-step { padding: 0; }
+  .tour-step::before { left: -2px; right: -2px; }
+  .tour-step:first-child::before { left: 50%; }
+  .tour-step:last-child::before { right: 50%; }
+  .tour-step::after { display: none; }
+  .tour-step-n { width: 100%; max-width: 48px; }
+}
+
+/* info (the page shows its own panel, so the tour's own line stays out of sight) */
+.tour-info, .tour-desc { display: none; }
+.tour-nogl { margin: 0; padding: 12px 16px; background: var(--bg2, var(--surface)); border-left: 2px solid var(--accent); color: var(--text); max-width: 70ch; }
+.tour-fallback figure { margin: 0; }
+.tour-fallback img { display: block; width: 100%; height: auto; }
+
+/* determinate loading bar (never loops): 2px along the bottom of the frame */
+.loadbar { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line, #d5dae0); }
+.loadbar i { display: block; height: 100%; width: 0; background: var(--accent, #1e3a64); }
+.loadbar[hidden] { display: none; }
+

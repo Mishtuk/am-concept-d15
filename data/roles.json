@@ -1,0 +1,12 @@
+[
+  { "title": "Carpenter", "team": "field" },
+  { "title": "Lead Commercial Electrician", "team": "field" },
+  { "title": "Working Superintendent", "team": "field" },
+  { "title": "Welder/Fabricator", "team": "field" },
+  { "title": "Warehouse Worker / Delivery Driver", "team": "field" },
+  { "title": "Facility Maintenance & Commercial Construction Support (Office Team Member)", "team": "office" },
+  { "title": "Construction-Service Coordinator", "team": "office" },
+  { "title": "Administrative Assistant", "team": "office" },
+  { "title": "Accounting & Bookkeeping Assistant", "team": "office" },
+  { "title": "Project Manager Assistant", "team": "office" }
+]
