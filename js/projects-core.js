@@ -24,3 +24,25 @@ export const step = (i, n, d) => (i + d + n) % n;
 
 /** Where the Recent work band goes in a grid of `visible` photos: after the 8th at every width (when there are more than 8), else after the grid. */
 export const bandIndex = (visible) => (visible > 8 ? 8 : visible);
+
+// ---- hover phases: a card cycles through the build phases, then settles on its own photo ----
+export const PHASE_STEPS = Object.freeze([1, 2, 3, 4, 5]);
+export const HOVER_START_MS = 250;   // a small wait, so sweeping the mouse across the grid does not flash
+export const HOVER_STEP_MS = 900;
+export const HOVER_FADE_MS = 300;
+
+/**
+ * One photo per phase 1 to 5 from the bank ([{ slug, phase }]), never the card's own photo. The pick shifts with the card's
+ * position in the grid, so neighbouring cards show different photos. A phase with no photo is left out.
+ */
+export function phaseSequence(index, bank, ownSlug) {
+  const out = [];
+  for (const p of PHASE_STEPS) {
+    const pool = bank.filter((b) => b.phase === p && b.slug !== ownSlug);
+    if (pool.length) out.push(pool[(index + p * 2) % pool.length]);
+  }
+  return out;
+}
+
+/** "Phase 2 of 7 · Structure and framing" (the name is optional). */
+export const phaseLine = (n, total, name) => `Phase ${n} of ${total}${name ? ` · ${name}` : ''}`;

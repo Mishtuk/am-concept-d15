@@ -1,0 +1,422 @@
+[
+  {
+    "id": "anchor-columbia-md",
+    "storeType": "Anchor store",
+    "building": "A",
+    "town": "Columbia, MD",
+    "photos": [
+      {
+        "slug": "job-anchor-columbia-md-p1-1",
+        "phase": 1
+      },
+      {
+        "slug": "job-anchor-columbia-md-p1-2",
+        "phase": 1
+      },
+      {
+        "slug": "job-anchor-columbia-md-p1-3",
+        "phase": 1
+      },
+      {
+        "slug": "job-anchor-columbia-md-p1-4",
+        "phase": 1
+      },
+      {
+        "slug": "job-anchor-columbia-md-p1-5",
+        "phase": 1
+      },
+      {
+        "slug": "job-anchor-columbia-md-p2-1",
+        "phase": 2
+      },
+      {
+        "slug": "job-anchor-columbia-md-p3-1",
+        "phase": 3
+      }
+    ]
+  },
+  {
+    "id": "anchor-howell-nj",
+    "storeType": "Anchor store",
+    "building": "A",
+    "town": "Howell, NJ",
+    "photos": [
+      {
+        "slug": "job-anchor-howell-nj-p2-1",
+        "phase": 2
+      },
+      {
+        "slug": "job-anchor-howell-nj-p2-2",
+        "phase": 2
+      },
+      {
+        "slug": "job-anchor-howell-nj-p3-1",
+        "phase": 3
+      }
+    ]
+  },
+  {
+    "id": "anchor-bridgeville-pa",
+    "storeType": "Anchor store",
+    "building": "A",
+    "town": "Bridgeville, PA",
+    "photos": [
+      {
+        "slug": "job-anchor-bridgeville-pa-p5-1",
+        "phase": 5
+      },
+      {
+        "slug": "job-anchor-bridgeville-pa-p6-1",
+        "phase": 6
+      },
+      {
+        "slug": "job-anchor-bridgeville-pa-p6-2",
+        "phase": 6
+      },
+      {
+        "slug": "job-anchor-bridgeville-pa-p6-3",
+        "phase": 6
+      },
+      {
+        "slug": "job-anchor-bridgeville-pa-p6-4",
+        "phase": 6
+      },
+      {
+        "slug": "job-anchor-bridgeville-pa-p6-5",
+        "phase": 6
+      }
+    ]
+  },
+  {
+    "id": "anchor-bridgeville-pa-2",
+    "storeType": "Anchor store",
+    "building": "A",
+    "town": "Bridgeville, PA",
+    "photos": [
+      {
+        "slug": "job-anchor-bridgeville-pa-2-p1-1",
+        "phase": 1
+      },
+      {
+        "slug": "job-anchor-bridgeville-pa-2-p3-1",
+        "phase": 3
+      },
+      {
+        "slug": "job-anchor-bridgeville-pa-2-p3-2",
+        "phase": 3
+      },
+      {
+        "slug": "job-anchor-bridgeville-pa-2-p3-3",
+        "phase": 3
+      },
+      {
+        "slug": "job-anchor-bridgeville-pa-2-p3-4",
+        "phase": 3
+      },
+      {
+        "slug": "job-anchor-bridgeville-pa-2-p4-1",
+        "phase": 4
+      },
+      {
+        "slug": "job-anchor-bridgeville-pa-2-p4-2",
+        "phase": 4
+      }
+    ]
+  },
+  {
+    "id": "anchor-sunnyside-ny",
+    "storeType": "Anchor store",
+    "building": "A",
+    "town": "Sunnyside, NY",
+    "photos": [
+      {
+        "slug": "job-anchor-sunnyside-ny-p1-1",
+        "phase": 1
+      },
+      {
+        "slug": "job-anchor-sunnyside-ny-p2-1",
+        "phase": 2
+      },
+      {
+        "slug": "job-anchor-sunnyside-ny-p3-1",
+        "phase": 3
+      },
+      {
+        "slug": "job-anchor-sunnyside-ny-p3-2",
+        "phase": 3
+      },
+      {
+        "slug": "job-anchor-sunnyside-ny-p5-1",
+        "phase": 5
+      },
+      {
+        "slug": "job-anchor-sunnyside-ny-p5-2",
+        "phase": 5
+      },
+      {
+        "slug": "job-anchor-sunnyside-ny-p5-3",
+        "phase": 5
+      },
+      {
+        "slug": "job-anchor-sunnyside-ny-p5-4",
+        "phase": 5
+      },
+      {
+        "slug": "job-anchor-sunnyside-ny-p5-5",
+        "phase": 5
+      },
+      {
+        "slug": "job-anchor-sunnyside-ny-p5-6",
+        "phase": 5
+      },
+      {
+        "slug": "job-anchor-sunnyside-ny-p5-7",
+        "phase": 5
+      },
+      {
+        "slug": "job-anchor-sunnyside-ny-p5-8",
+        "phase": 5
+      },
+      {
+        "slug": "job-anchor-sunnyside-ny-p5-9",
+        "phase": 5
+      },
+      {
+        "slug": "job-anchor-sunnyside-ny-p5-10",
+        "phase": 5
+      }
+    ]
+  },
+  {
+    "id": "anchor-montgomery-village-md",
+    "storeType": "Anchor store",
+    "building": "A",
+    "town": "Montgomery Village, MD",
+    "photos": [
+      {
+        "slug": "job-anchor-montgomery-village-md-p6-1",
+        "phase": 6
+      },
+      {
+        "slug": "job-anchor-montgomery-village-md-p6-2",
+        "phase": 6
+      },
+      {
+        "slug": "job-anchor-montgomery-village-md-p6-3",
+        "phase": 6
+      },
+      {
+        "slug": "job-anchor-montgomery-village-md-p6-4",
+        "phase": 6
+      },
+      {
+        "slug": "job-anchor-montgomery-village-md-p6-5",
+        "phase": 6
+      },
+      {
+        "slug": "job-anchor-montgomery-village-md-p6-6",
+        "phase": 6
+      }
+    ]
+  },
+  {
+    "id": "anchor-parsippany-nj",
+    "storeType": "Anchor store",
+    "building": "A",
+    "town": "Parsippany, NJ",
+    "photos": [
+      {
+        "slug": "job-anchor-parsippany-nj-p2-1",
+        "phase": 2
+      },
+      {
+        "slug": "job-anchor-parsippany-nj-p3-1",
+        "phase": 3
+      },
+      {
+        "slug": "job-anchor-parsippany-nj-p3-2",
+        "phase": 3
+      },
+      {
+        "slug": "job-anchor-parsippany-nj-p3-3",
+        "phase": 3
+      },
+      {
+        "slug": "job-anchor-parsippany-nj-p4-1",
+        "phase": 4
+      }
+    ]
+  },
+  {
+    "id": "anchor-buffalo-ny",
+    "storeType": "Anchor store",
+    "building": "A",
+    "town": "Buffalo, NY",
+    "photos": [
+      {
+        "slug": "job-anchor-buffalo-ny-p4-1",
+        "phase": 4
+      },
+      {
+        "slug": "job-anchor-buffalo-ny-p4-2",
+        "phase": 4
+      },
+      {
+        "slug": "job-anchor-buffalo-ny-p4-3",
+        "phase": 4
+      },
+      {
+        "slug": "job-anchor-buffalo-ny-p5-1",
+        "phase": 5
+      },
+      {
+        "slug": "job-anchor-buffalo-ny-p5-2",
+        "phase": 5
+      }
+    ]
+  },
+  {
+    "id": "anchor-somers-point-nj",
+    "storeType": "Anchor store",
+    "building": "A",
+    "town": "Somers Point, NJ",
+    "photos": [
+      {
+        "slug": "job-anchor-somers-point-nj-p1-1",
+        "phase": 1
+      },
+      {
+        "slug": "job-anchor-somers-point-nj-p2-1",
+        "phase": 2
+      },
+      {
+        "slug": "job-anchor-somers-point-nj-p2-2",
+        "phase": 2
+      },
+      {
+        "slug": "job-anchor-somers-point-nj-p2-3",
+        "phase": 2
+      },
+      {
+        "slug": "job-anchor-somers-point-nj-p2-4",
+        "phase": 2
+      },
+      {
+        "slug": "job-anchor-somers-point-nj-p2-5",
+        "phase": 2
+      },
+      {
+        "slug": "job-anchor-somers-point-nj-p3-1",
+        "phase": 3
+      },
+      {
+        "slug": "job-anchor-somers-point-nj-p3-2",
+        "phase": 3
+      }
+    ]
+  },
+  {
+    "id": "anchor-brick-nj",
+    "storeType": "Anchor store",
+    "building": "A",
+    "town": "Brick, NJ",
+    "photos": [
+      {
+        "slug": "job-anchor-brick-nj-p4-1",
+        "phase": 4
+      },
+      {
+        "slug": "job-anchor-brick-nj-p4-2",
+        "phase": 4
+      },
+      {
+        "slug": "job-anchor-brick-nj-p5-1",
+        "phase": 5
+      }
+    ]
+  },
+  {
+    "id": "anchor-cheektowaga-ny",
+    "storeType": "Anchor store",
+    "building": "A",
+    "town": "Cheektowaga, NY",
+    "photos": [
+      {
+        "slug": "job-anchor-cheektowaga-ny-p6-1",
+        "phase": 6
+      },
+      {
+        "slug": "job-anchor-cheektowaga-ny-p6-2",
+        "phase": 6
+      },
+      {
+        "slug": "job-anchor-cheektowaga-ny-p6-3",
+        "phase": 6
+      },
+      {
+        "slug": "job-anchor-cheektowaga-ny-p6-4",
+        "phase": 6
+      },
+      {
+        "slug": "job-anchor-cheektowaga-ny-p6-5",
+        "phase": 6
+      },
+      {
+        "slug": "job-anchor-cheektowaga-ny-p6-6",
+        "phase": 6
+      }
+    ]
+  },
+  {
+    "id": "restaurant-ocean-city-nj",
+    "storeType": "Pad building",
+    "building": "C",
+    "town": "Ocean City, NJ",
+    "photos": [
+      {
+        "slug": "job-restaurant-ocean-city-nj-p4-1",
+        "phase": 4
+      },
+      {
+        "slug": "job-restaurant-ocean-city-nj-p4-2",
+        "phase": 4
+      },
+      {
+        "slug": "job-restaurant-ocean-city-nj-p5-1",
+        "phase": 5
+      },
+      {
+        "slug": "job-restaurant-ocean-city-nj-p5-2",
+        "phase": 5
+      },
+      {
+        "slug": "job-restaurant-ocean-city-nj-p5-3",
+        "phase": 5
+      },
+      {
+        "slug": "job-restaurant-ocean-city-nj-p5-4",
+        "phase": 5
+      },
+      {
+        "slug": "job-restaurant-ocean-city-nj-p5-5",
+        "phase": 5
+      },
+      {
+        "slug": "job-restaurant-ocean-city-nj-p5-6",
+        "phase": 5
+      }
+    ]
+  },
+  {
+    "id": "anchor-lake-grove-ny",
+    "storeType": "Anchor store",
+    "building": "A",
+    "town": "Lake Grove, NY",
+    "photos": [
+      {
+        "slug": "job-anchor-lake-grove-ny-p2-1",
+        "phase": 2
+      }
+    ]
+  }
+]

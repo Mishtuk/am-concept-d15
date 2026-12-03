@@ -1,6 +1,9 @@
 // Home: the 3D stage drives the phase panel (no scroll-driven changes).
 import { bootStage } from './stage-boot.js';
 import { fillCover, fillCare } from './panel.js';
+import { resetSlides, initSlides } from './slides.js';
+import { loadJobData } from './job-data.js';
+import { jobPhotoNode, openHint } from './job-slides.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const frame = $('[data-stage]');
@@ -12,6 +15,41 @@ if (frame && root && panel) {
     kicker: $('[data-pp-kicker]', panel), n: $('[data-pp-n]', panel), title: $('[data-pp-title]', panel), text: $('[data-pp-text]', panel),
     cover: $('[data-pp-cover]', panel), hot: $('[data-pp-hot]', panel), hotList: $('[data-pp-hotlist]', panel), tour: $('[data-pp-tour]', panel),
   };
+  const jobs = await loadJobData().catch(() => null);   // job photos for the panel; without them the nmboc.com photos stay
+  const plain = new Map();   // phase box -> its nmboc.com photos, kept while job photos are shown instead
+  const shown = new Map();   // phase box -> what it shows now ("plain" or "A4")
+  const jobFigs = new Map();   // "A4" -> the job photo figure for that building + phase (null: none)
+  function jobFigure(building, phase) {
+    const k = `${building}${phase}`;
+    if (!jobFigs.has(k)) {
+      const jp = jobs ? jobPhotoNode(jobs.index, building, phase) : null;
+      let fig = null;
+      if (jp) {
+        fig = document.createElement('figure');
+        fig.className = 'fig';
+        const frameEl = document.createElement('div');
+        frameEl.className = 'frame';
+        frameEl.style.setProperty('--ratio', '4/3');
+        frameEl.append(jp.node);
+        const cap = document.createElement('figcaption');
+        cap.textContent = jp.caption;
+        if (jp.count > 1) cap.setAttribute('data-slides-cap', '');
+        fig.append(frameEl, cap, openHint());
+      }
+      jobFigs.set(k, fig);
+    }
+    return jobFigs.get(k);
+  }
+  // the box for this phase shows job photos of the chosen building type, or the nmboc.com photos when no job has one
+  function fillPhotos(f, building, phase) {
+    if (!plain.has(f)) plain.set(f, [...f.childNodes]);
+    const fig = jobFigure(building, phase);
+    const want = fig ? `${building}${phase}` : 'plain';
+    if (shown.get(f) === want) return;
+    shown.set(f, want);
+    f.replaceChildren(...(fig ? [fig] : plain.get(f)));
+    if (fig) initSlides(f);
+  }
   const jump7 = $('[data-jump7]');
   const textEl = $('.stage-text');
   let tour = null;
@@ -26,7 +64,11 @@ if (frame && root && panel) {
     fillCover(els.cover, phase);
     fillCare(els.hot, els.hotList, b, phase, data.ui.requestService);
     els.tour.href = `/am-concept-d15/tour.html?phase=${phase}`;
-    for (const f of panel.querySelectorAll('[data-pf]')) f.hidden = Number(f.dataset.pf) !== phase;
+    for (const f of panel.querySelectorAll('[data-pf]')) {
+      const on = Number(f.dataset.pf) === phase;
+      if (on) fillPhotos(f, building, phase);
+      if (on && f.hidden) { f.hidden = false; resetSlides(f); } else f.hidden = !on;   // a phase that becomes active starts again at slide 1
+    }
     if (jump7) jump7.hidden = phase === 7;
   }
 

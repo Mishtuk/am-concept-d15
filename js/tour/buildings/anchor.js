@@ -5,6 +5,7 @@ import { rng, lotStripes, lotCars, lightPole } from './common.js';
 export const config = {
   target: [0, 1, -12],
   cam: [60, 46, 70],
+  fitW: 32,   // half-width (m) kept in frame on a phone
   minD: 18,
   maxD: 190,
   walk: { x: 0, z: 24, yaw: 0 },

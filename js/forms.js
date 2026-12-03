@@ -44,7 +44,7 @@ function fieldsOf(form) {
     out.push({
       name, box, holder, group: !!group,
       rule: box.dataset.rule || c.dataset.rule || 'text',
-      required: group ? box.hasAttribute('data-required') : c.required,
+      get required() { return group ? box.hasAttribute('data-required') : c.required; },   // live: an "Other" box turns required on and off
       min: Number(box.dataset.min || c.dataset.min) || 0,
       message: box.dataset.err || c.dataset.err || 'Check this field.',
       err: holder.querySelector('.err'),
@@ -64,6 +64,7 @@ function valueOf(f, form) {
 }
 
 function shown(f, form) {   // what the visitor sees, for the summary (never the raw markup)
+  if (!f.group && f.box.disabled) return '';   // a hidden "Other" box is not part of the answer
   if (isFiles(f)) return [...(f.box.files || [])].map((x) => x.name).join(', ');
   if (f.group) {
     return [...form.querySelectorAll(`input[name="${CSS.escape(f.name)}"]:checked`)].map((r) => {   // radios give one answer, checkboxes several
@@ -97,7 +98,10 @@ function initForm(form) {
   let tried = false;
   let panel = null;
 
-  const run = (f) => { const m = checkField(f, valueOf(f, form)); setError(f, m); return m; };
+  const run = (f) => {
+    if (!f.group && f.box.disabled) { setError(f, ''); return ''; }   // hidden "Other" box: never checked
+    const m = checkField(f.group ? f : { ...f, required: f.box.required }, valueOf(f, form)); setError(f, m); return m;
+  };
   fields.forEach((f) => {
     f.box.addEventListener(f.group ? 'change' : 'blur', () => (tried || f.group ? run(f) : (f.box.value.trim() && run(f))));
     if (!f.group) f.box.addEventListener('input', () => { if (f.box.getAttribute('aria-invalid')) run(f); });
@@ -165,6 +169,7 @@ function initForm(form) {
       const dl = form.querySelector('[data-review]');
       dl.textContent = '';
       for (const f of fields) {
+        if (!f.group && f.box.disabled) continue;
         const lab = f.group ? f.holder.querySelector('legend') : form.querySelector(`label[for="${CSS.escape(f.box.id)}"]`);
         const name = lab ? txt(lab, f.name) : f.name;
         const change = el('button', 'Change', 'btn btn-2');
@@ -220,6 +225,19 @@ function initForm(form) {
     };
   }
   const steps = form.querySelector('[data-step]') ? initSteps() : null;
+
+  // "Other" choices: <div data-other-for="<name>" data-other-value="other" hidden> holds a text box that shows, and is
+  // required, only while that choice is picked (select, radio or checkbox); hidden, it is disabled so it never counts.
+  const others = [...form.querySelectorAll('[data-other-for]')];
+  const syncOthers = () => others.forEach((box) => {
+    const name = box.dataset.otherFor, want = box.dataset.otherValue || 'other';
+    const sel = form.querySelector(`select[name="${CSS.escape(name)}"]`);
+    const on = sel ? sel.value === want : !!form.querySelector(`input[name="${CSS.escape(name)}"][value="${CSS.escape(want)}"]:checked`);
+    const input = box.querySelector('input, textarea');
+    box.hidden = !on; input.disabled = !on; input.required = on;
+    if (!on) setError(fields.find((f) => f.box === input) || { box: input, err: box.querySelector('.err'), base: '' }, '');
+  });
+  if (others.length) { syncOthers(); form.addEventListener('change', (e) => { if (others.some((b) => b.dataset.otherFor === e.target.name)) syncOthers(); }); }
 
   const emergency = form.querySelector('[data-emergency]');
   if (emergency) form.addEventListener('change', (e) => { if (e.target.name === 'urgency') emergency.hidden = e.target.value !== 'emergency'; });

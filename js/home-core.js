@@ -1,9 +1,9 @@
 // Pure helpers for the Home phase panel and the Virtual tour panel (tested in tests/home-core.test.mjs).
 
-/** "Covered by" links for a phase: 1-2 Commercial construction, 3-6 Retail build-outs and Commercial construction, 7 Facility maintenance. */
+/** "Covered by" links for a phase: 1-2 Retail construction, 3-6 Retail build-outs and Retail construction, 7 Facility maintenance. */
 export function coveredBy(n) {
   const retail = { href: '/am-concept-d15/retail-build-outs.html', text: 'Retail build-outs' };
-  const construction = { href: '/am-concept-d15/commercial-construction.html', text: 'Commercial construction' };
+  const construction = { href: '/am-concept-d15/commercial-construction.html', text: 'Retail construction' };
   const maintenance = { href: '/am-concept-d15/facility-maintenance.html', text: 'Facility maintenance' };
   if (n === 7) return [maintenance];
   return n <= 2 ? [construction] : [retail, construction];

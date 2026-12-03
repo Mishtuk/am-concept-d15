@@ -5,6 +5,7 @@ import { Builder } from './kit.js';
 import * as anchor from './buildings/anchor.js';
 import * as inline from './buildings/inline.js';
 import * as pad from './buildings/pad.js';
+import { easeInOut, shownIn, enterDelay, stepToward, pose, ENTER, RETURN_WAIT, RETURN_DUR, lerpAngle } from './transition.js';
 
 export const BUILDINGS = { A: anchor, B: inline, C: pad };
 
@@ -39,7 +40,6 @@ function bakeContact([x0, x1, z0, z1], pads) {
   return new THREE.CanvasTexture(c);
 }
 
-const ease = (t) => 1 - Math.pow(1 - t, 3);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export class Stage {
@@ -53,6 +53,11 @@ export class Stage {
     this.mode = 'orbit';
     this.cache = new Map();
     this.cur = null;
+    this.leaving = new Set();   // buildings sinking out after a swap
+    this.litK = this.litTarget = 0;
+    this.contactK = 1; this.contactDelay = 0;
+    this.onSettle = null;       // called once when a transition has finished
+    this.ret = null; this.retT = 0;   // ease back to the framing a few seconds after the viewer lets go
     this.dirty = true;
     this.shadowDirty = true;
     this.active = false;
@@ -109,8 +114,15 @@ export class Stage {
     c.enablePan = !compact;
     c.rotateSpeed = 0.7;
     c.zoomSpeed = 0.8;
-    c.addEventListener('change', () => { this.clampTarget(); this.dirty = true; });
-    c.addEventListener('start', () => { this.tween = null; });
+    c.addEventListener('change', () => { this.clampTarget(); this.dirty = true; this.kick(); });
+    c.addEventListener('start', () => { this.tween = null; this.cancelReturn(); c.autoRotate = false; this.kick(); });
+    // A drag glides back to the framing; a wheel/pinch zoom keeps the viewer's zoom and only resumes rotation.
+    canvas.addEventListener('pointerdown', () => { this.dragged = true; });
+    c.addEventListener('end', () => {
+      if (this.dragged) { this.dragged = false; this.scheduleReturn(); return; }
+      this.cancelReturn();
+      if (!this.reduced) this.retT = setTimeout(() => { this.retT = 0; this.setAutoRotate(this.autoRotate); }, RETURN_WAIT);
+    });
 
     this.bindWalk();
     this.ro = new ResizeObserver(() => this.resize());
@@ -132,7 +144,7 @@ export class Stage {
         g.material = new THREE.MeshLambertMaterial();
         g.mesh.material = g.material;
         if (g.lines) g.lines.material = new THREE.LineBasicMaterial({ transparent: true, depthWrite: false });
-        g.t = 0; g.target = 0; g.hl = 0; g.delay = 0; g.entering = true;
+        g.t = 0; g.target = 0; g.hl = 0; g.hlTarget = 0; g.delay = 0; g.dir = 1;
         g.mesh.visible = false;
         root.add(g.mesh);
       }
@@ -141,10 +153,20 @@ export class Stage {
     return this.cache.get(id);
   }
 
-  setBuilding(id, phase = this.phase) {
-    if (this.cur) this.scene.remove(this.cur.root);
+  /** Swap buildings: the old one sinks out while the camera eases over and the new one rises in (instant when reduced). */
+  setBuilding(id, phase = this.phase, instant = false) {
+    instant = instant || this.reduced || !this.cur;
+    const old = this.cur;
     this.cur = this.load(id);
-    this.scene.add(this.cur.root);
+    this.leaving.delete(this.cur);
+    if (old && old !== this.cur) {
+      if (instant) this.drop(old);
+      else { this.leaving.add(old); for (const g of old.groups) { g.target = 0; g.hlTarget = 0; g.delay = 0; if (g.t === 1) g.dir = -1; } }
+    }
+    for (const o of [...this.leaving]) if (instant) this.drop(o);
+    if (!this.cur.root.parent) this.scene.add(this.cur.root);
+    this.contactK = instant ? 1 : 0;
+    this.contactDelay = instant ? 0 : 0.25;
     const cf = this.cur.config;
     const s = this.sun;
     s.position.set(cf.shadow.cx - 0.55 * cf.shadow.r * 1.6, cf.shadow.r * 1.5, cf.shadow.cz + 0.7 * cf.shadow.r * 1.6);
@@ -161,16 +183,28 @@ export class Stage {
     this.controls.maxDistance = cf.maxD;
     this.phase = phase;
     this.applyPalette(this.palette);
-    this.updateTargets(true);
-    if (this.mode === 'walk') this.enterWalk(true);
-    else this.resetView(true);
+    this.updateTargets(instant, true);
+    if (this.mode === 'walk') this.enterWalk(instant);
+    else this.resetView(instant);
+    if (this.tween) this.tween.dur = 0.8;
+    this.kick();
+  }
+
+  /** Take a building that has finished leaving (or is cut short) out of the scene, all pieces hidden. */
+  drop(b) {
+    this.leaving.delete(b);
+    for (const g of b.groups) { g.t = g.target = g.hl = g.hlTarget = 0; g.delay = 0; g.dir = 1; this.applyGroup(g); }
+    this.scene.remove(b.root);
   }
 
   setPhase(n, instant = false) {
     this.phase = n;
     this.updateTargets(instant || this.reduced);
-    this.applyLit();
+    this.kick();
   }
+
+  /** True while pieces or the camera are still moving. */
+  busy() { return !!(this.anim || this.tween); }
 
   updateContact() {
     const cur = this.cur;
@@ -185,46 +219,54 @@ export class Stage {
     this.contact.position.z = (z0 + z1) / 2;
     if (this.contactMat.map !== tex) { this.contactMat.map = tex || null; this.contactMat.needsUpdate = true; }
     this.contact.visible = !!tex;
+    this.applyContact();
+  }
+
+  applyContact() {
+    this.contactMat.opacity = (this.palette && this.palette.dark ? 0.62 : 0.34) * easeInOut(this.contactK);
   }
 
   visibleFor(g) {
-    return g.from <= this.phase && this.phase <= g.to && (!g.view || g.view === this.mode);
+    return shownIn(g, this.phase, this.mode);
   }
 
-  updateTargets(instant) {
+  // Phase change: pieces new to this phase rise in, a group (ground, steel, walls, roof, glass, fixtures) at a time;
+  // pieces gone in this phase sink out at once. Any jump is one combined transition. Interrupted pieces carry on
+  // from where they are, so rapid clicks never stack, and the settled state equals the instant one.
+  updateTargets(instant, swap = false) {
     if (!this.cur) return;
-    let order = 0;
-    const entering = this.cur.groups.filter((g) => this.visibleFor(g) && g.t < 1);
-    entering.sort((a, b) => a.from - b.from || (a.anim === 'drop') - (b.anim === 'drop'));
     for (const g of this.cur.groups) {
       const tgt = this.visibleFor(g) ? 1 : 0;
       const hl = this.phase <= 5 && g.from === this.phase && g.from > 0 ? 1 : 0;
-      if (tgt === 1 && g.target === 0) { g.entering = true; g.delay = Math.min(order++ * 0.012, 0.1); }
-      if (tgt === 0 && g.target === 1) { g.entering = false; g.delay = 0; }
+      if (tgt !== g.target || g.t !== tgt) {
+        if (g.t === 0 || g.t === 1) g.dir = tgt ? 1 : -1;   // direction is fixed only from rest: reversals stay smooth
+        g.delay = tgt && g.t === 0 ? enterDelay(g.mat, swap) : 0;
+      }
       g.target = tgt;
       g.hlTarget = hl;
       if (instant) { g.t = tgt; g.hl = hl; g.delay = 0; }
       this.applyGroup(g);
     }
+    this.litTarget = this.phase >= 6 ? 1 : 0;
+    if (instant) { this.litK = this.litTarget; this.contactK = 1; this.contactDelay = 0; }
     this.updateContact();
-    this.anim = !instant;
+    this.applyLit();
+    this.anim = !instant || this.leaving.size > 0;
     this.dirty = this.shadowDirty = true;
   }
 
   applyGroup(g) {
     const t = g.t;
-    const k = ease(clamp(t, 0, 1));
+    const ps = pose(g.anim, t, g.dir);
+    const k = ps.opacity;
     g.mesh.visible = t > 0.002;
     const mid = t < 0.999;
     if (g.material.transparent !== mid) { g.material.transparent = mid; g.material.needsUpdate = true; }
     g.material.opacity = k;
     g.material.depthWrite = !mid || k > 0.6;
     if (g.lines) g.lines.material.opacity = (this.palette && this.palette.dark ? 0.4 : 0.5) * k;   // --tour-line edges: drawn-model look
-    g.mesh.scale.y = 1; g.mesh.position.y = 0;
-    if (g.entering && mid) {
-      if (g.anim === 'grow') g.mesh.scale.y = 0.03 + 0.97 * k;
-      else if (g.anim === 'drop') g.mesh.position.y = (1 - k) * 2.4;
-    }
+    g.mesh.scale.y = mid ? ps.scaleY : 1;
+    g.mesh.position.y = mid ? ps.y : 0;
     if (this.palette) {
       const base = this.palette[g.mat] || this.palette.wall;
       g.material.color.copy(base).lerp(this.palette.accent, (HL[g.mat] ?? 0.42) * g.hl);
@@ -234,13 +276,30 @@ export class Stage {
   stepAnim(dt) {
     if (!this.anim || !this.cur) return false;
     let busy = false;
-    for (const g of this.cur.groups) {
-      if (g.t === g.target && g.hl === g.hlTarget) continue;
-      if (g.delay > 0) { g.delay -= dt; busy = true; continue; }
-      const dur = g.target ? 0.5 : 0.25;
-      g.t = g.target > g.t ? Math.min(1, g.t + dt / dur) : Math.max(0, g.t - dt / dur);
-      g.hl = g.hlTarget > g.hl ? Math.min(1, g.hl + dt / 0.5) : Math.max(0, g.hl - dt / 0.5);
+    const step = (g) => {
+      if (g.t === g.target && g.hl === g.hlTarget) return;
+      busy = true;
+      if (g.delay > 0) { g.delay -= dt; return; }
+      g.t = stepToward(g.t, g.target, dt);
+      g.hl = g.hlTarget > g.hl ? Math.min(g.hlTarget, g.hl + dt / ENTER) : Math.max(g.hlTarget, g.hl - dt / ENTER);   // slow tint, never a flash
       this.applyGroup(g);
+    };
+    this.cur.groups.forEach(step);
+    for (const b of [...this.leaving]) {
+      const was = busy;
+      busy = false;
+      b.groups.forEach(step);
+      if (!busy) this.drop(b);
+      busy = busy || was;
+    }
+    if (this.litK !== this.litTarget) {
+      this.litK = this.litTarget > this.litK ? Math.min(1, this.litK + dt / ENTER) : Math.max(0, this.litK - dt / ENTER);
+      this.applyLit();
+      busy = true;
+    }
+    if (this.contactK < 1) {
+      if (this.contactDelay > 0) this.contactDelay -= dt;
+      else { this.contactK = Math.min(1, this.contactK + dt / ENTER); this.applyContact(); }
       busy = true;
     }
     if (!busy) this.anim = false;
@@ -258,7 +317,7 @@ export class Stage {
     this.hemi.groundColor.copy(p.ground).multiplyScalar(0.85);
     this.hemi.intensity = p.dark ? 2.1 : 1.8;
     this.sun.intensity = p.dark ? 2.6 : 2.8;
-    this.contactMat.opacity = p.dark ? 0.62 : 0.34;
+    this.applyContact();
     this.applyAmbient();
     for (const c of this.cache.values()) for (const g of c.groups) {
       if (g.lines) g.lines.material.color.copy(p.line);
@@ -266,6 +325,7 @@ export class Stage {
     }
     this.applyLit();
     this.dirty = true;
+    this.kick();
   }
 
   applyAmbient() {
@@ -275,10 +335,10 @@ export class Stage {
 
   applyLit() {
     if (!this.cur || !this.palette) return;
-    const lit = this.phase >= 6;
+    const k = easeInOut(this.litK);   // phase 6+ lights come up gently with the transition
     for (const g of this.cur.groups) {
-      if (g.mat === 'light') { g.material.emissive.copy(lit ? this.palette.warm : new THREE.Color(0)); g.material.emissiveIntensity = lit ? 0.9 : 0; }
-      if (g.mat === 'glass') { g.material.emissive.copy(lit ? this.palette.warm : new THREE.Color(0)); g.material.emissiveIntensity = lit ? 0.28 : 0; }
+      if (g.mat === 'light') { g.material.emissive.copy(this.palette.warm); g.material.emissiveIntensity = 0.9 * k; }
+      if (g.mat === 'glass') { g.material.emissive.copy(this.palette.warm); g.material.emissiveIntensity = 0.28 * k; }
     }
     this.dirty = true;
   }
@@ -293,6 +353,7 @@ export class Stage {
     if (s) this.camera.setViewOffset(w, h, -w * s, 0, w, h); else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.dirty = true;
+    this.kick();
   }
 
   clampTarget() {
@@ -310,6 +371,8 @@ export class Stage {
     if (narrow) {   // phone: swing toward the storefront, drop lower and come closer so the store fills the frame
       const s = new THREE.Spherical().setFromVector3(pos.clone().sub(tgt));
       s.theta *= NARROW.turn; s.phi = Math.min(s.phi + NARROW.drop, 1.3); s.radius *= NARROW.dist;
+      // art review r1-1 #7: fit by width, so the whole store reads across a 4:5 stage (half-width `fitW` metres plus 12%), aimed at the store's centre
+      if (cf.fitW) s.radius = Math.min(cf.maxD * 0.95, (cf.fitW * 1.12) / (Math.tan(THREE.MathUtils.degToRad(18)) * this.camera.aspect));
       pos.setFromSpherical(s).add(tgt);
     } else if (this.shift && this.shift() > 0) pos.sub(tgt).multiplyScalar(SHIFT_DIST).add(tgt);   // a page panel covers part of the width: frame the rest
     else if (this.camera.aspect < WIDE) pos.sub(tgt).multiplyScalar(Math.min(WIDE_MAX, WIDE / this.camera.aspect)).add(tgt);   // squarer stage (Tour at 1280): back off so the store's left side is not cropped
@@ -326,10 +389,12 @@ export class Stage {
       this.tween = null; done && done(); this.dirty = true; return;
     }
     this.tween = { p0: cam.position.clone(), q0: cam.quaternion.clone(), f0: cam.fov, p1: pos, q1: q, f1: fov, t: 0, dur: 0.7, done };
+    this.kick();
   }
 
   resetView(instant = false) {
     if (!this.cur) return;
+    this.cancelReturn();
     if (this.mode === 'walk') { this.enterWalk(instant); return; }
     const { pos, tgt, fov } = this.orbitPose();
     this.controls.enabled = false;
@@ -337,6 +402,7 @@ export class Stage {
   }
 
   zoom(dir) {
+    this.cancelReturn();
     if (this.mode === 'walk') { this.moveBy(dir > 0 ? 1.5 : -1.5, 0); return; }
     const c = this.controls;
     const off = this.camera.position.clone().sub(c.target);
@@ -357,10 +423,54 @@ export class Stage {
     this.camera.position.copy(c.target).add(new THREE.Vector3().setFromSpherical(s));
     c.update();
     this.dirty = true;
+    this.scheduleReturn();
+  }
+
+  // ---------- auto-return: ~3 s after the viewer lets go, ease slowly back to the framing, then resume rotation ----------
+  scheduleReturn() {
+    this.cancelReturn();
+    if (this.reduced || this.mode !== 'orbit' || !this.cur) return;
+    this.retT = setTimeout(() => this.startReturn(), RETURN_WAIT);
+  }
+
+  cancelReturn() {
+    clearTimeout(this.retT);
+    this.retT = 0;
+    if (this.ret) { this.ret = null; this.setAutoRotate(this.autoRotate); }
+  }
+
+  startReturn() {
+    this.retT = 0;
+    if (this.reduced || this.mode !== 'orbit' || !this.cur || this.tween || !this.controls.enabled) return;
+    const { pos, tgt } = this.orbitPose();
+    const c = this.controls;
+    const s0 = new THREE.Spherical().setFromVector3(this.camera.position.clone().sub(c.target));
+    const s1 = new THREE.Spherical().setFromVector3(pos.clone().sub(tgt));
+    c.autoRotate = false;
+    this.ret = { s0, s1, t0: c.target.clone(), t1: tgt, t: 0 };
+    this.kick();
+  }
+
+  // Moves the orbit target and the camera's spherical offset together, so the controls stay consistent at every step
+  // and a touch mid-way simply takes over from there.
+  stepReturn(dt) {
+    const r = this.ret;
+    if (!r) return false;
+    r.t = Math.min(1, r.t + dt / RETURN_DUR);
+    const k = easeInOut(r.t);
+    const c = this.controls;
+    c.target.lerpVectors(r.t0, r.t1, k);
+    const s = new THREE.Spherical(r.s0.radius + (r.s1.radius - r.s0.radius) * k, r.s0.phi + (r.s1.phi - r.s0.phi) * k, lerpAngle(r.s0.theta, r.s1.theta, k));
+    this.camera.position.setFromSpherical(s).add(c.target);
+    this.camera.lookAt(c.target);
+    if (r.t >= 1) { this.ret = null; this.setAutoRotate(this.autoRotate); }   // the viewer's Pause still holds (setAutoRotate checks it)
+    this.dirty = true;
+    return true;
   }
 
   setMode(mode, instant = false) {
     if (mode === this.mode || !this.cur) return;
+    this.cancelReturn();
     if (mode === 'walk') {
       this.savedOrbit = { pos: this.camera.position.clone(), tgt: this.controls.target.clone() };
       this.mode = 'walk';
@@ -394,13 +504,15 @@ export class Stage {
     this.camera.position.copy(this.walkPos);
     this.camera.rotation.set(this.look.pitch, this.look.yaw, 0, 'YXZ');
     this.dirty = true;
+    this.kick();
   }
 
   setAutoRotate(on) {
     this.autoRotate = on;
-    this.controls.autoRotate = on && !this.reduced && !this.paused && this.mode === 'orbit';
+    this.controls.autoRotate = on && !this.reduced && !this.paused && this.mode === 'orbit' && !this.ret;
     this.controls.autoRotateSpeed = 0.55;
     this.dirty = true;
+    this.kick();
   }
 
   // ---------- walk ----------
@@ -425,6 +537,7 @@ export class Stage {
     cv.addEventListener('pointercancel', end);
     const KEYS = { w: 'f', arrowup: 'f', s: 'b', arrowdown: 'b', a: 'sl', d: 'sr', arrowleft: 'tl', arrowright: 'tr', q: 'tl', e: 'tr' };
     cv.addEventListener('keydown', (e) => {
+      if (this.ret || this.retT) this.cancelReturn();
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       const k = e.key.toLowerCase();
       if (this.mode === 'walk' && KEYS[k]) { this.keys.add(KEYS[k]); e.preventDefault(); this.kick(); return; }
@@ -502,7 +615,7 @@ export class Stage {
     if (this.tween) {
       const tw = this.tween;
       tw.t = Math.min(1, tw.t + dt / tw.dur);
-      const k = ease(tw.t);
+      const k = easeInOut(tw.t);
       this.camera.position.lerpVectors(tw.p0, tw.p1, k);
       this.camera.quaternion.slerpQuaternions(tw.q0, tw.q1, k);
       this.camera.fov = tw.f0 + (tw.f1 - tw.f0) * k;
@@ -512,11 +625,12 @@ export class Stage {
     }
     if (this.stepAnim(dt)) busy = this.dirty = this.shadowDirty = true;
     if (this.stepWalk(dt)) busy = true;
+    if (this.stepReturn(dt)) busy = true;
     if (this.controls.enabled && this.controls.update(dt)) busy = this.dirty = true;
     if (this.controls.autoRotate) busy = true;
     if (this.dirty) this.render();
-    if (busy || this.dirty) this.raf = requestAnimationFrame(this.tick);
-    else this.raf = requestAnimationFrame(this.tick); // stay armed for input; render is skipped when clean
+    if (!this.busy() && this.onSettle) { const f = this.onSettle; this.onSettle = null; f(); }
+    if ((busy || this.dirty) && !this.raf) this.raf = requestAnimationFrame(this.tick);   // one frame queued at most; idle: the loop stops; input and changes kick() it
   }
 
   render() {
@@ -538,6 +652,7 @@ export class Stage {
 
   dispose() {
     this.active = false;
+    clearTimeout(this.retT);
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
     this.controls.dispose();

@@ -1,5 +1,6 @@
-// Shared behaviour: theme switch, palette chooser, header menu, services panel, action bar.
+// Shared behaviour: theme switch, Colors panel, header menu, services panel, action bar, service-page rail.
 import { cleanTheme, cleanScheme, effectiveTheme, readPref, writePref } from './prefs.js';
+import './viewer.js';   // job photo viewer: opens on a click on any job photo (loads its data on first use)
 
 const root = document.documentElement;
 const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -10,11 +11,15 @@ function paintTheme() {
     for (const b of sw.querySelectorAll('[data-theme-set]')) b.setAttribute('aria-checked', String(b.dataset.themeSet === now));
   }
 }
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const metas = [...document.querySelectorAll('meta[name="theme-color"]')];
+const paintMeta = () => { const bg = getComputedStyle(root).getPropertyValue('--bg').trim(); if (bg) for (const m of metas) m.content = bg; };
 function setTheme(v) {
   v = cleanTheme(v);
   if (v) root.dataset.theme = v;
   writePref(localStorage, 'nmboc-theme', v);
   paintTheme();
+  if (root.dataset.scheme) paintMeta();
 }
 for (const sw of document.querySelectorAll('[data-theme-switch]')) {
   const btns = [...sw.querySelectorAll('[data-theme-set]')];
@@ -30,24 +35,58 @@ for (const sw of document.querySelectorAll('[data-theme-switch]')) {
 paintTheme();
 dark.addEventListener('change', paintTheme);
 
-// palette chooser (features.html only; previews on that page, nothing is stored)
-document.querySelectorAll('[data-scheme-chooser]').forEach((fs, i) => {
-  const radios = [...fs.querySelectorAll('input[type="radio"]')];
-  radios.forEach((r) => {
-    r.name = `scheme${i}`;
-    r.addEventListener('change', () => {
-      const v = cleanScheme(r.value);
-      if (v) root.dataset.scheme = v; else delete root.dataset.scheme;
-      document.querySelectorAll('[data-scheme-chooser] input').forEach((o) => { o.checked = o.value === v; });
-    });
-  });
+// Colors: ten color sets (D19). The pick is saved in this browser and applied before first paint by theme-init.js.
+const colorLists = [...document.querySelectorAll('[data-colors-list]')];
+function setScheme(v) {
+  v = cleanScheme(v);
+  writePref(localStorage, 'nmboc-scheme', v);
+  for (const r of document.querySelectorAll('[data-colors-list] input')) r.checked = r.value === (v || 'navy');
+  const apply = () => { if (v) root.dataset.scheme = v; else delete root.dataset.scheme; paintMeta(); };
+  if (document.startViewTransition && !reduced.matches) document.startViewTransition(apply); else apply();   // a 200 ms crossfade, nothing moves
+}
+colorLists.forEach((list, i) => {
+  for (const r of list.querySelectorAll('input[type="radio"]')) {
+    r.name = `pal${i}`;
+    r.checked = r.value === (root.dataset.scheme || 'navy');
+    r.addEventListener('change', () => setScheme(r.value));
+  }
 });
+if (root.dataset.scheme) paintMeta();
+
+const cPanel = document.getElementById('colors-panel');
+const cBtns = [...document.querySelectorAll('[data-colors-open]')];
+const siteHead = document.querySelector('.site-head');
+// phones: the utility row scrolls away and only the main row stays stuck, so the sticky offset is the utility row's own height (it wraps to two rows on the narrowest phones)
+const utilRow = document.querySelector('.site-head .util');
+if (siteHead && utilRow && 'ResizeObserver' in window) new ResizeObserver(() => siteHead.style.setProperty('--util-h', `${utilRow.offsetHeight}px`)).observe(utilRow);
+let closeSvc = () => {};   // set by the Services panel below, so only one header popover is open at a time
+const closeColors = (back = true) => {
+  if (!cPanel || cPanel.hidden) return;
+  const had = cPanel.contains(document.activeElement);
+  cPanel.hidden = true;
+  for (const b of cBtns) b.setAttribute('aria-expanded', 'false');
+  if (back && had) (cBtns.find((b) => b.offsetParent) || cBtns[0])?.focus();
+};
+if (cPanel && cBtns.length) {
+  const openColors = () => {
+    closeSvc();
+    cPanel.style.setProperty('--hdr', `${Math.round(siteHead.getBoundingClientRect().bottom)}px`);
+    cPanel.hidden = false;
+    for (const b of cBtns) b.setAttribute('aria-expanded', 'true');
+    (cPanel.querySelector('input:checked') || cPanel.querySelector('input'))?.focus();
+  };
+  for (const b of cBtns) b.addEventListener('click', () => (cPanel.hidden ? openColors() : closeColors()));
+  cPanel.querySelector('[data-colors-close]').addEventListener('click', () => closeColors());
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !cPanel.hidden) closeColors(); });
+  document.addEventListener('click', (e) => { if (!cPanel.hidden && !cPanel.contains(e.target) && !e.target.closest('[data-colors-open]')) closeColors(false); });
+  document.addEventListener('focusout', (e) => { const t = e.relatedTarget; if (!cPanel.hidden && t && !cPanel.contains(t) && !cBtns.includes(t)) closeColors(false); });
+}
 
 // header menu (native dialog: focus is trapped and Esc closes; focus returns to the Menu button)
 const dlg = document.getElementById('menu-dialog');
 const openBtn = document.querySelector('[data-menu-open]');
 if (dlg && openBtn && typeof dlg.showModal === 'function') {
-  openBtn.addEventListener('click', () => { dlg.showModal(); openBtn.setAttribute('aria-expanded', 'true'); });
+  openBtn.addEventListener('click', () => { closeColors(false); dlg.showModal(); openBtn.setAttribute('aria-expanded', 'true'); });
   dlg.querySelector('[data-menu-close]').addEventListener('click', () => dlg.close());
   dlg.addEventListener('close', () => { openBtn.setAttribute('aria-expanded', 'false'); openBtn.focus(); });
   dlg.addEventListener('click', (e) => { if (e.target.closest('a')) dlg.close(); });
@@ -58,7 +97,8 @@ if (dlg && openBtn && typeof dlg.showModal === 'function') {
 const sub = document.querySelector('.sub-btn');
 const panel = document.getElementById('svc-panel');
 if (sub && panel) {
-  const set = (open) => { sub.setAttribute('aria-expanded', String(open)); panel.hidden = !open; };
+  const set = (open) => { if (open) closeColors(false); sub.setAttribute('aria-expanded', String(open)); panel.hidden = !open; };
+  closeSvc = () => set(false);
   sub.addEventListener('click', () => set(panel.hidden));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) { set(false); sub.focus(); } });
   document.addEventListener('click', (e) => { if (!panel.hidden && !e.target.closest('.has-sub')) set(false); });
@@ -72,3 +112,19 @@ document.querySelectorAll('.actionbar a').forEach((a) => {
   if (!u.hash && u.pathname === here) a.setAttribute('aria-current', 'page');
   else if (u.hash === '#apply' && here.endsWith('/am-concept-d15/careers.html') && location.hash === '#apply') a.setAttribute('aria-current', 'page');
 });
+
+// service pages: the left rail marks the section at the top of the screen (no motion)
+const railLinks = [...document.querySelectorAll('.sticky-nav a[href^="#"]')];
+if (railLinks.length && 'IntersectionObserver' in window) {
+  const byId = new Map(railLinks.map((a) => [a.hash.slice(1), a]));
+  const io = new IntersectionObserver((entries) => {
+    for (const en of entries) {
+      if (!en.isIntersecting) continue;
+      for (const a of railLinks) a.removeAttribute('aria-current');
+      byId.get(en.target.id)?.setAttribute('aria-current', 'true');
+    }
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  for (const id of byId.keys()) { const el = document.getElementById(id); if (el) io.observe(el); }
+}
+// photo slideshows load their own script only on pages that have one
+if (document.querySelector('[data-slides]')) import('./slides.js');

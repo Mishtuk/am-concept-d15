@@ -12,7 +12,7 @@ export const queryForTeam = (t) => (t === 'all' || !TEAMS.includes(t) ? '' : `?t
 /** Only well-formed rows survive; the rest of a bad file is dropped, not guessed at. */
 export const cleanRoles = (data) => (Array.isArray(data) ? data : [])
   .filter((r) => r && typeof r.title === 'string' && r.title.trim() && r.title.length <= 120 && (r.team === 'field' || r.team === 'office'))
-  .map((r) => ({ title: r.title.trim(), team: r.team }));
+  .map((r) => ({ title: r.title.trim(), team: r.team, ...(typeof r.note === 'string' && r.note.trim() && r.note.length <= 160 ? { note: r.note.trim() } : {}) }));
 
 export const filterRoles = (roles, team) => (team === 'all' ? roles : roles.filter((r) => r.team === team));
 export const countLine = (n) => `Showing ${n} ${n === 1 ? 'role' : 'roles'}`;

@@ -61,7 +61,11 @@ export async function mountTour(rootEl, opts = {}) {
     phase: nearest(Math.round(init.phase) || allowed[0]),
     view: !compact && init.view === 'walk' ? 'walk' : 'orbit',
   };
-  const rm = matchMedia('(prefers-reduced-motion: reduce)');
+  const rmq = matchMedia('(prefers-reduced-motion: reduce)');
+  // Reduced motion: the OS setting, or the site's Motion switch (html[data-motion="off"]) if the page has one.
+  const rm = { get matches() { return rmq.matches || document.documentElement.dataset.motion === 'off'; },
+    addEventListener(ev, fn) { rmq.addEventListener(ev, fn); addEventListener('motionchange', fn); },
+    removeEventListener(ev, fn) { rmq.removeEventListener(ev, fn); removeEventListener('motionchange', fn); } };
   const cleanups = [];
   const on = (el, ev, fn, o) => { el.addEventListener(ev, fn, o); cleanups.push(() => el.removeEventListener(ev, fn, o)); };
 
@@ -135,9 +139,16 @@ export async function mountTour(rootEl, opts = {}) {
     }
     if (stage) {
       const anchors = stage.cur.anchors;
-      hot.set((state.phase === 7 ? b.hotspots || [] : [])   // DESIGN 8: hotspots belong to phase 7 (ongoing care) only
+      const list = (state.phase === 7 ? b.hotspots || [] : [])   // DESIGN 8: hotspots belong to phase 7 (ongoing care) only
         .filter((h) => h.phases.includes(7) && anchors[h.anchor])
-        .map((h) => ({ ...h, anchor: anchors[h.anchor] })));
+        .map((h) => ({ ...h, anchor: anchors[h.anchor] }));
+      if (stage.anim && list.length) {   // they appear only once the transition has settled (the latest call wins)
+        hot.set([]);
+        stage.onSettle = () => { hot.set(list); stage.dirty = true; stage.kick(); };
+      } else {
+        stage.onSettle = null;
+        hot.set(list);
+      }
       stage.dirty = true;
       stage.kick();
     }
@@ -244,19 +255,15 @@ export async function mountTour(rootEl, opts = {}) {
         });
       }
     }
-    // Page scroll wins over the canvas: plain wheel scrolls the page, Ctrl/Cmd + wheel (or pinch) zooms.
-    let toastT = 0;
+    // Owner (D19): scrolling over the model zooms it (up = in, down = out). At the zoom limit the wheel
+    // passes through to the page, so the page never traps scrolling (Home hero, phones with a mouse).
     on(ui.stage, 'wheel', (e) => {
-      if (e.target !== ui.canvas) return;
-      if (e.ctrlKey || e.metaKey) {
-        if (state.view === 'walk') { e.preventDefault(); stage.moveBy(e.deltaY < 0 ? 0.8 : -0.8, 0); stage.kick(); }
-        return;
-      }
-      e.stopPropagation();
-      ui.hint.textContent = t.wheelHint;   // the hint line says it, never text on the canvas
-      ui.hint.classList.add('is-flash');
-      clearTimeout(toastT);
-      toastT = setTimeout(() => { ui.hint.classList.remove('is-flash'); setHint(); }, 1400);
+      if (e.target !== ui.canvas || !e.deltaY) return;
+      if (state.view === 'walk') { e.preventDefault(); e.stopPropagation(); stage.moveBy(e.deltaY < 0 ? 0.8 : -0.8, 0); stage.kick(); return; }
+      const c = stage.controls;
+      const d = stage.camera.position.distanceTo(c.target);
+      const atLimit = e.deltaY > 0 ? d >= c.maxDistance * 0.995 : d <= c.minDistance * 1.005;
+      if (atLimit) e.stopPropagation();   // OrbitControls never sees it, so the page scrolls
     }, { capture: true, passive: false });
 
     if (ui.pause) {
@@ -269,13 +276,12 @@ export async function mountTour(rootEl, opts = {}) {
       };
       const showPause = () => { ui.pause.hidden = !(stage.autoRotate && !rm.matches); };
       on(ui.pause, 'click', () => setPaused(!stage.paused));
-      stage.controls.addEventListener('start', () => { if (stage.autoRotate && !stage.paused) setPaused(true); });
       showPause();
       on(rm, 'change', showPause);
     }
 
     stage.controls.addEventListener('start', () => stopPlay());   // a drag on the model stops Play all phases
-    on(rm, 'change', () => { stage.reduced = rm.matches; stage.controls.enableDamping = !rm.matches; stage.setAutoRotate(stage.autoRotate); });
+    on(rm, 'change', () => { stage.reduced = rm.matches; stage.controls.enableDamping = !rm.matches; if (rm.matches) stage.cancelReturn(); stage.setAutoRotate(stage.autoRotate); });
     cleanups.push(watchTheme((p) => stage && stage.applyPalette(p)));
 
     let inView = false;
