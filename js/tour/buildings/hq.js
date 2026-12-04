@@ -20,6 +20,7 @@ export const config = {
   target: rot(CENTRE),
   cam: rot(camLocal),
   fitW: 46,               // phone: half-width kept in frame (whole hall, wing and lot at any turn; review 1 #3)
+  fitTilt: 0.3,           // phone: camera higher so roof and lot fill the frame top (art review r2-3 S1); other buildings keep NARROW.fitTilt
   targetCompact: rot([0, 3, 10]),
   minD: 22,
   maxD: 190,

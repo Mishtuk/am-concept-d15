@@ -452,7 +452,7 @@ export class Stage {
       s.theta *= NARROW.turn; s.phi = Math.min(s.phi + NARROW.drop, 1.3); s.radius *= NARROW.dist;
       // art review r1-1 #7: fit by width, so the whole store reads across a 4:5 stage (half-width `fitW` metres plus 12%), aimed at the store's centre
       if (cf.fitW) s.radius = Math.min(cf.maxD * 0.95, (cf.fitW * 1.12) / (Math.tan(THREE.MathUtils.degToRad(18)) * this.camera.aspect));
-      if (cf.fitW) s.phi = Math.max(0.7, s.phi - NARROW.fitTilt);
+      if (cf.fitW) s.phi = Math.max(0.7, s.phi - (cf.fitTilt ?? NARROW.fitTilt));
       pos.setFromSpherical(s).add(tgt);
     } else if (this.shift && this.shift() > 0) pos.sub(tgt).multiplyScalar(SHIFT_DIST).add(tgt);   // a page panel covers part of the width: frame the rest
     else if (this.camera.aspect < WIDE) pos.sub(tgt).multiplyScalar(Math.min(WIDE_MAX, WIDE / this.camera.aspect)).add(tgt);   // squarer stage (Tour at 1280): back off so the store's left side is not cropped
