@@ -103,7 +103,7 @@ function paint(slug, d) {
     d.initSlides(ui.body);
   }
   ui.visit.hidden = !v.url;
-  if (v.url) { ui.visit.href = v.url; ui.visit.firstElementChild.textContent = `Visit ${v.name}'s site`; }
+  if (v.url) { ui.visit.href = v.url; ui.visit.firstElementChild.textContent = `Visit the ${v.name} website`; }
   return true;
 }
 
