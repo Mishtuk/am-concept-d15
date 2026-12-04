@@ -33,7 +33,8 @@
     "slug": "job-anchor-columbia-md-p3-1",
     "phase": 3
    }
-  ]
+  ],
+  "client": "Burlington"
  },
  {
   "id": "anchor-howell-nj",
@@ -53,7 +54,8 @@
     "slug": "job-anchor-howell-nj-p3-1",
     "phase": 3
    }
-  ]
+  ],
+  "client": "Ross"
  },
  {
   "id": "anchor-bridgeville-pa",
@@ -85,7 +87,8 @@
     "slug": "job-anchor-bridgeville-pa-p6-5",
     "phase": 6
    }
-  ]
+  ],
+  "client": "Sierra"
  },
  {
   "id": "anchor-bridgeville-pa-2",
@@ -121,7 +124,8 @@
     "slug": "job-anchor-bridgeville-pa-2-p4-2",
     "phase": 4
    }
-  ]
+  ],
+  "client": "HomeGoods"
  },
  {
   "id": "anchor-sunnyside-ny",
@@ -185,7 +189,8 @@
     "slug": "job-anchor-sunnyside-ny-p5-10",
     "phase": 5
    }
-  ]
+  ],
+  "client": "Ross"
  },
  {
   "id": "anchor-montgomery-village-md",
@@ -217,7 +222,8 @@
     "slug": "job-anchor-montgomery-village-md-p6-6",
     "phase": 6
    }
-  ]
+  ],
+  "client": "Burlington"
  },
  {
   "id": "anchor-parsippany-nj",
@@ -245,7 +251,8 @@
     "slug": "job-anchor-parsippany-nj-p4-1",
     "phase": 4
    }
-  ]
+  ],
+  "client": "Ross"
  },
  {
   "id": "anchor-buffalo-ny",
@@ -273,7 +280,8 @@
     "slug": "job-anchor-buffalo-ny-p5-2",
     "phase": 5
    }
-  ]
+  ],
+  "client": "Marshalls"
  },
  {
   "id": "anchor-somers-point-nj",
@@ -313,7 +321,8 @@
     "slug": "job-anchor-somers-point-nj-p3-2",
     "phase": 3
    }
-  ]
+  ],
+  "client": "Ross"
  },
  {
   "id": "anchor-brick-nj",
@@ -333,7 +342,8 @@
     "slug": "job-anchor-brick-nj-p5-1",
     "phase": 5
    }
-  ]
+  ],
+  "client": "HomeGoods"
  },
  {
   "id": "anchor-cheektowaga-ny",
@@ -365,7 +375,8 @@
     "slug": "job-anchor-cheektowaga-ny-p6-6",
     "phase": 6
    }
-  ]
+  ],
+  "client": "Marshalls"
  },
  {
   "id": "restaurant-ocean-city-nj",
@@ -405,7 +416,8 @@
     "slug": "job-restaurant-ocean-city-nj-p5-6",
     "phase": 5
    }
-  ]
+  ],
+  "client": "Restaurant"
  },
  {
   "id": "anchor-lake-grove-ny",
@@ -417,6 +429,7 @@
     "slug": "job-anchor-lake-grove-ny-p2-1",
     "phase": 2
    }
-  ]
+  ],
+  "client": "Ross"
  }
 ]

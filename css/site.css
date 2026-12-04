@@ -306,7 +306,7 @@ main > .dark:last-child { padding-bottom: var(--s-5); }   /* a band closer sits 
 .foot-colors:hover, .foot-colors[aria-expanded="true"] { background: none; text-decoration: underline; }
 .foot-legal a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--band-text); }
 @media (min-width: 820px) { .foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1100px) { .foot-grid { grid-template-columns: 1.3fr 1fr 1.3fr 1fr; } }
+@media (min-width: 1100px) { .foot-grid { grid-template-columns: 1.3fr 1.8fr .9fr 1fr; } }   /* Pages is the wide column: two inner columns hold the labels on one line (AD r2-final F1, owner item 10) */
 
 
 /* ---------- frames, photos ---------- */
@@ -1087,6 +1087,8 @@ dialog.bv[open] { display: block; animation: fade 150ms ease-out; }
 /* Home news cards (refine-2 7.1 row 6): a Project card shows its job photo (hover slideshow), the others a --bg2 panel with the NMBOC mark */
 .news-cards { display: grid; align-items: start; gap: var(--s-3); margin: var(--s-3) 0 var(--s-2); padding: 0; list-style: none; }
 @media (min-width: 820px) { .news-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); } }
+/* AD r2-final F4: with both kinds in the row, text posts stack on the left and the photo post sits large on the right (no lopsided row) */
+@media (min-width: 820px) { .news-cards:has(.nc-ph):has(.nc-media .fig) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); grid-auto-flow: row dense; } .news-cards:has(.nc-ph):has(.nc-media .fig) .nc:has(.nc-ph) { grid-column: 1; } .news-cards:has(.nc-ph):has(.nc-media .fig) .nc:not(:has(.nc-ph)) { grid-column: 2; grid-row: span 3; } }
 .nc { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
 .nc-media .fig { margin: 0; }
 .nc-media:has(.nc-ph) { display: none; }   /* text-only posts: no empty logo panel above the text (AD r2-3 S5) */
@@ -1136,6 +1138,7 @@ dialog.bv[open] { display: block; animation: fade 150ms ease-out; }
 .tm-mark { position: absolute; inset: 0; background: var(--accent); opacity: .3; -webkit-mask: url(/am-concept-d15/media/brand/nmboc-mark-blue.webp) center top var(--s-3) / 2.5rem auto no-repeat; mask: url(/am-concept-d15/media/brand/nmboc-mark-blue.webp) center top var(--s-3) / 2.5rem auto no-repeat; }   /* one small mark at the top; the initials carry the tile (AD r2-3 S4) */
 .tm-ini { position: relative; font: 600 var(--step-3)/1 var(--font-display); letter-spacing: -.01em; color: var(--muted); }
 .tm-cap { position: absolute; inset-inline: var(--s-1); bottom: var(--s-2); text-align: center; color: var(--muted); }
+@media (min-width: 820px) { .tm-frame { aspect-ratio: 1; } }   /* AD r2-final N4: shorter leadership tiles; initials stay centred */
 @media (max-width: 819px) {   /* a small frame beside the text keeps eight people from filling the phone */
   .team li { grid-template-columns: min(6.5rem, 30%) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: var(--s-3); align-items: start; }
   .team .tm-frame { grid-row: 1 / -1; margin-bottom: 0; }
@@ -1185,4 +1188,4 @@ dialog.bv[open] { display: block; animation: fade 150ms ease-out; }
 
 /* AD r2-3: S1 phone first screen shows the HQ model, not a duplicate "Looking for work" line (the action bar has Apply); N5 footer pages in two columns */
 @media (max-width: 639px) { .home-top .looking { display: none; } }
-@media (min-width: 1100px) { .foot nav[aria-label="Footer: pages"] .flist { columns: 2; column-gap: var(--s-4); } .foot nav[aria-label="Footer: pages"] .flist li { break-inside: avoid; } }
+@media (min-width: 1100px) { .foot nav[aria-label="Footer: pages"] .flist { columns: 2; column-gap: var(--s-4); } .foot nav[aria-label="Footer: pages"] .flist li { break-inside: avoid; } .foot nav[aria-label="Footer: pages"] .flist a { white-space: nowrap; } }

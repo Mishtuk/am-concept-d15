@@ -11,8 +11,8 @@ export const categoryLabel = (cat) => CAT_LABEL[cat] || 'Project photo';
 /** "Bridgeville, PA" -> "Bridgeville PA" (the owner's example reads "Anchor store, Bridgeville PA"). */
 export const placeName = (town) => String(town).replace(/,\s*([A-Z]{2})$/, ' $1');
 
-/** "Anchor store, Bridgeville PA": brand-neutral, from jobs.json only. */
-export const jobLine = (job) => `${job.storeType}, ${placeName(job.town)}`;
+/** "Sierra, Bridgeville PA" (the brand from jobs.json `client`, which comes from job-meta.json); without one, "Anchor store, Bridgeville PA". */
+export const jobLine = (job) => `${job.client || job.storeType}, ${placeName(job.town)}`;   // brand from jobs.json `client` (job-meta.json), else the building type
 
 /** "Phase 2 · Structure and framing" (the name is optional). */
 export const phaseLine = (n, total, name) => `Phase ${n}${name ? ` · ${name}` : ''}`;

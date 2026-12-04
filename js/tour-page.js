@@ -58,7 +58,7 @@ function renderModels(host, jobs, data, open) {
       frameEl.append(img);
       const name = document.createElement('span');
       name.className = 'model-town';
-      name.textContent = job.name || (n > 1 ? `${job.town}, job ${n}` : job.town);
+      name.textContent = job.client ? `${job.client}, ${job.town}` : (n > 1 ? `${job.town}, job ${n}` : job.town);   // brand from jobs.json (AD r2-final F2)
       btn.append(frameEl, name);
       btn.addEventListener('click', () => open(b.id));
       li.append(btn);
