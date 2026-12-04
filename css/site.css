@@ -1188,4 +1188,4 @@ dialog.bv[open] { display: block; animation: fade 150ms ease-out; }
 
 /* AD r2-3: S1 phone first screen shows the HQ model, not a duplicate "Looking for work" line (the action bar has Apply); N5 footer pages in two columns */
 @media (max-width: 639px) { .home-top .looking { display: none; } }
-@media (min-width: 1100px) { .foot nav[aria-label="Footer: pages"] .flist { columns: 2; column-gap: var(--s-4); } .foot nav[aria-label="Footer: pages"] .flist li { break-inside: avoid; } .foot nav[aria-label="Footer: pages"] .flist a { white-space: nowrap; } }
+@media (min-width: 68.75em) { .foot nav[aria-label="Footer: pages"] .flist { columns: 2; column-gap: var(--s-4); } .foot nav[aria-label="Footer: pages"] .flist li { break-inside: avoid; } .foot nav[aria-label="Footer: pages"] .flist a { white-space: nowrap; } }
