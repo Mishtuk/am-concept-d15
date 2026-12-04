@@ -34,15 +34,10 @@
 .sp-table td:last-child { white-space: nowrap; }
 @media (max-width: 639px) { .sp-table th:nth-child(2), .sp-table td:nth-child(2) { display: none; } }   /* phones: the town is already in the job name, and the Posted date must not be clipped */
 .sp-table thead th { font: 500 var(--label)/1.3 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.sp-news { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
-.sp-news li { display: grid; gap: var(--s-1); padding-block: var(--s-2); border-bottom: 1px solid var(--line); }
-.sp-news h3 { margin: 0; }
-.sp-news .label { color: var(--muted); margin: 0; }
 /* news: month groups sit close (48 px), the month head reads as the group head */
 section[aria-labelledby^="n-"] + section[aria-labelledby^="n-"] { padding-top: 0; }
 section[aria-labelledby^="n-"]:has(+ section[aria-labelledby^="n-"]) { padding-bottom: var(--s-6); }
 section[aria-labelledby^="n-"] > .wrap > h2.label { color: var(--text); margin-bottom: var(--s-2); }
-@media (min-width: 820px) { .sp-news li { grid-template-columns: 12rem minmax(0, 1fr) auto; align-items: baseline; gap: var(--s-4); } }
 .sp-table th a { display: inline-flex; align-items: center; min-height: var(--tap); }
 .sp-head h1 { overflow-wrap: anywhere; }
 /* brand program pages (/am-concept-d15/brands/<slug>.html, refine-2 6.4) */

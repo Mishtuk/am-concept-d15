@@ -97,7 +97,7 @@ if (frame && root && panel) {
   });
   if (frame.dataset.state === 'fallback') {   // no model to pick on (W6 review 2)
     const lede = document.querySelector('#phases .sec-lede');
-    if (lede) lede.textContent = 'Every store goes through the same seven phases. Pick a phase and read about it here.';
+    if (lede) lede.textContent = 'Every store goes through the same seven phases, from the empty site to the care that follows.';
   }
   if (tour && jump7) {
     const pn = $('.tour-prevnext');   // the third control joins Previous / Next in one row

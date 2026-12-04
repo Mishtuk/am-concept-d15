@@ -66,7 +66,6 @@ export function renderUI(root, data, { compact, playAll = false, lockBuilding = 
     <canvas class="tour-canvas" tabindex="0" role="img" aria-label="" aria-describedby="${id}-keys"></canvas>
     <div class="tour-band" data-band>
       <fieldset class="tour-steps"><legend class="tour-vh">${esc(t.phase)}</legend><div class="tour-rule">${steps}</div></fieldset>
-      <p class="tour-band-hq" hidden>${esc(t.bandHq || '')}</p>
     </div>
     <p class="tour-phase-flag" aria-hidden="true"><span class="tour-phase-flag-n"></span> · <span class="tour-phase-flag-t"></span></p>
     <div class="tour-hotspots"></div>
@@ -142,7 +141,6 @@ export function renderUI(root, data, { compact, playAll = false, lockBuilding = 
     prev: q('[data-act="prev"]'),
     steps: q('.tour-steps'),
     band: q('.tour-band'),
-    bandHq: q('.tour-band-hq'),
     stageEl: q('.tour-stage'),
     phasebar: q('.tour-phasebar'),
     prevnext: q('.tour-prevnext'),

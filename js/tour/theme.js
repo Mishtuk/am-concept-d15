@@ -58,6 +58,10 @@ export function readPalette() {
     light: mix(base.wall, white, lift),
     tree: mix(base.wall, base.ground, 0.4),
     foliage: mix(base.ground, new THREE.Color('#6f8a72'), 0.3),   // HQ trees: muted green-grey, still a model
+    // HQ walls and roof in the real building's colours (owner r3: from public map views), pulled toward the theme
+    clad: mix(base.wall, new THREE.Color('#3556a0'), dark ? 0.6 : 0.85),     // blue metal-panel warehouse walls
+    stucco: mix(base.wall, new THREE.Color('#d4c09e'), dark ? 0.6 : 0.75),   // tan office front
+    tar: dark ? mix(base.ground, base.wall, 0.28) : mix(base.steel, base.ground, 0.12),   // dark flat membrane roof
     duct: mix(base.steel, base.wall, 0.5),
     wood: mix(base.wall, base.accent, 0.28),
     warm: mix(base.accent, white, 0.55),

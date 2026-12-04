@@ -40,7 +40,7 @@ function parseHash() {
  *   onProgress(f)    0..1 while the stage is being made (drives the page's determinate loading bar)
  *   onChange(state)  called after every change with { building, phase, view, asBuilt }
  *   phaseBuilding    as-built buildings (Ivyland HQ) have no phases: a phase press switches to this building (default: the first with phases)
- *   (as built, the phase band stays on the model with no phase checked and a one-line caption; a press switches: call 4)
+ *   (as built, the phase timeline stays on the model with no phase checked; a press switches: call 4)
  */
 export async function mountTour(rootEl, opts = {}) {
   const data = opts.data || (await (await fetch(opts.dataUrl || '/am-concept-d15/data/tour.json')).json());
@@ -126,7 +126,6 @@ export async function mountTour(rootEl, opts = {}) {
       r.checked = !asBuilt && Number(r.value) === state.phase;   // as built: no phase is "current" (a press picks one)
       r.closest('label').toggleAttribute('data-done', !asBuilt && Number(r.value) < state.phase);
     });
-    ui.bandHq.hidden = !asBuilt || ui.band.classList.contains('is-flat');   // no model (no WebGL): no "pick a phase" caption   // HQ: no phase checked, one line under the steps; a press loads the phase building
     ui.vRadios.forEach((r) => (r.checked = r.value === state.view));
     ui.prev.setAttribute('aria-disabled', String(!asBuilt && state.phase === allowed[0]));
     ui.next.setAttribute('aria-disabled', String(!asBuilt && state.phase === allowed[allowed.length - 1]));
