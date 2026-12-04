@@ -1,16 +1,19 @@
 // Projects page rules with no DOM, so tests can run them.
-export const TYPES = Object.freeze(['all', 'buildout', 'construction', 'maintenance', 'completed']);
+// Four filters by the kind of work (photo category): "Completed" is not a filter, it is each card's Finished / In progress tag (refine-2 call 1, owner item 22).
+export const TYPES = Object.freeze(['all', 'buildout', 'groundup', 'maintenance']);
+const OLD = Object.freeze({ construction: 'groundup', completed: 'all' });   // old links keep working
+const CAT = Object.freeze({ groundup: 'construction' });   // a filter value -> the photo category it shows
 
-/** "?type=construction" -> a known type, else "all" (anything else is ignored, never echoed). */
+/** "?type=groundup" (or an old "construction" / "completed") -> a known type, else "all" (anything else is ignored, never echoed). */
 export const typeFromQuery = (search) => {
   const t = new URLSearchParams(search).get('type');
-  return TYPES.includes(t) ? t : 'all';
+  return TYPES.includes(t) ? t : Object.hasOwn(OLD, t) ? OLD[t] : 'all';
 };
 
 /** The URL query for a type: "" for all. */
 export const queryForType = (t) => (t === 'all' || !TYPES.includes(t) ? '' : `?type=${t}`);
 
-export const matchesType = (type, cat) => type === 'all' || type === cat;
+export const matchesType = (type, cat) => type === 'all' || (CAT[type] || type) === cat;
 
 export const INITIAL = 16;   // photos shown before "Show all"
 export const countLine = (n, total = n) => (n === total ? `Showing ${n} ${n === 1 ? 'photo' : 'photos'}` : `Showing ${n} of ${total} photos`);
@@ -21,9 +24,6 @@ export const position = (i, n) => `${i + 1} of ${n}`;
 
 /** Previous / next index in a ring of n. */
 export const step = (i, n, d) => (i + d + n) % n;
-
-/** Where the Recent work band goes in a grid of `visible` photos: after the 8th at every width (when there are more than 8), else after the grid. */
-export const bandIndex = (visible) => (visible > 8 ? 8 : visible);
 
 // ---- hover: a card zooms out and cycles (its job's own photos, or the build phases for a loose photo) ----
 export const PHASE_STEPS = Object.freeze([1, 2, 3, 4, 5]);

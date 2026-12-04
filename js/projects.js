@@ -1,27 +1,16 @@
-// Projects: filter (radios, ?type=), photo count, hover phases, Recent work band placement. A click on a card opens the shared photo viewer (viewer.js).
+// Projects: filter (radios, ?type=), photo count, hover phases. A click on a card opens the shared photo viewer (viewer.js).
 // Text comes from the page's own markup; nothing from the URL is ever shown.
-import { typeFromQuery, queryForType, matchesType, countLine, bandIndex, INITIAL, moreLabel, phaseSequence, HOVER_START_MS, HOVER_FIRST_MS, HOVER_STEP_MS } from './projects-core.js';
+import { typeFromQuery, queryForType, matchesType, countLine, INITIAL, moreLabel, phaseSequence, HOVER_START_MS, HOVER_FIRST_MS, HOVER_STEP_MS } from './projects-core.js';
 import { loadJobData } from './job-data.js';
 import { hoverPlan, jobOf, phaseLine } from './viewer-core.js';
 
 const items = [...document.querySelectorAll('.gallery > li[data-cat]')];
 const countEl = document.querySelector('[data-count]');
 const empty = document.querySelector('[data-empty]');
-const band = document.querySelector('[data-recent]');
 const grid = document.querySelector('.gallery');
 const radios = [...document.querySelectorAll('.filter input[name="type"]')];
 const more = document.querySelector('[data-more]');
 let expanded = false;   // "Show all" pressed for the current group
-const visible = () => items.filter((li) => !li.hidden);
-
-const home = document.querySelector('[data-recent-home]');
-const slot = Object.assign(document.createElement('li'), { className: 'recent' });
-function placeBand() {   // after the 8th photo, else after the grid (DOM order = visual order)
-  if (!band) return;
-  const vis = visible();
-  const at = bandIndex(vis.length);
-  if (at < vis.length) { vis[at - 1].after(slot); slot.append(band); } else { slot.remove(); home.append(band); }
-}
 
 function apply(type, push) {
   const match = items.filter((li) => matchesType(type, li.dataset.cat));
@@ -35,7 +24,6 @@ function apply(type, push) {
   grid.hidden = match.length === 0;
   for (const r of radios) r.checked = r.value === type;
   if (push) history.replaceState(null, '', location.pathname + queryForType(type));
-  placeBand();
 }
 radios.forEach((r) => r.addEventListener('change', () => { expanded = false; apply(r.value, true); }));
 more.addEventListener('click', () => {   // reveal the rest; focus moves to the first new photo so keyboard and screen reader users land there
