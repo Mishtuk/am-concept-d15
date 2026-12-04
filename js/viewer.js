@@ -51,7 +51,7 @@ function build() {
 
   const cap = el('p', 'pv-cap');
   cap.setAttribute('aria-live', 'polite');
-  const capText = el('span'), count = el('span', 'label');
+  const capText = el('span'), count = el('span', 'vh');
   cap.append(capText, ' ', count);
 
   const rel = el('section', 'pv-rel');
@@ -216,7 +216,7 @@ function targetOf(t) {
   const btn = t.closest('button.photo-open[data-slug]');
   if (btn) return { slug: btn.dataset.slug, from: btn };
   const slide = t.closest('.slide[data-slug]');
-  if (slide && !t.closest('button, .slides-bar')) return { slug: slide.dataset.slug, from: slide.closest('.slides-vp') || slide };   // the slide images ignore the pointer, so the slide itself is the target
+  if (slide && !t.closest('button, .slides-ctl')) return { slug: slide.dataset.slug, from: slide.closest('.slides-vp') || slide };   // the slide images ignore the pointer, so the slide itself is the target
   const card = t.closest('.gallery > li[data-slug]');
   const a = card && t.closest('a.thumb');
   if (a) return { slug: card.dataset.slug, from: a };

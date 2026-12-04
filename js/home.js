@@ -50,6 +50,10 @@ if (frame && root && panel) {
     f.replaceChildren(...(fig ? [fig] : plain.get(f)));
     if (fig) initSlides(f);
   }
+  // first paint: the panel photos wait (hidden) until the job photos are in, so the nmboc.com photos never flash and swap (refine-2 4.6)
+  const ppPhoto = $('.pp-photo', panel), pf6 = ppPhoto?.querySelector('[data-pf="6"]');
+  if (pf6) fillPhotos(pf6, 'A', 6);   // the panel opens on phase 6 of the Anchor store; render() keeps whatever is already shown
+  ppPhoto?.setAttribute('data-ready', '');
   const jump7 = $('[data-jump7]');
   const textEl = $('.stage-text');
   let tour = null;

@@ -1,0 +1,194 @@
+{
+ "burlington": {
+  "page": "/am-concept-d15/brands/burlington.html",
+  "jobs": [
+   {
+    "id": "anchor-columbia-md",
+    "name": "Burlington, Columbia, MD",
+    "path": "/am-concept-d15/projects/burlington-columbia-md.html",
+    "month": "2026-11",
+    "photos": [
+     "job-anchor-columbia-md-p3-1",
+     "job-anchor-columbia-md-p1-1",
+     "job-anchor-columbia-md-p1-2",
+     "job-anchor-columbia-md-p1-3",
+     "job-anchor-columbia-md-p1-4",
+     "job-anchor-columbia-md-p1-5",
+     "job-anchor-columbia-md-p2-1"
+    ]
+   },
+   {
+    "id": "anchor-montgomery-village-md",
+    "name": "Burlington, Montgomery Village, MD",
+    "path": "/am-concept-d15/projects/burlington-montgomery-village-md.html",
+    "month": "2026-06",
+    "photos": [
+     "job-anchor-montgomery-village-md-p6-1",
+     "job-anchor-montgomery-village-md-p6-2",
+     "job-anchor-montgomery-village-md-p6-3",
+     "job-anchor-montgomery-village-md-p6-4",
+     "job-anchor-montgomery-village-md-p6-5",
+     "job-anchor-montgomery-village-md-p6-6"
+    ]
+   }
+  ]
+ },
+ "homegoods": {
+  "page": "/am-concept-d15/brands/homegoods.html",
+  "jobs": [
+   {
+    "id": "anchor-bridgeville-pa-2",
+    "name": "HomeGoods, Bridgeville, PA",
+    "path": "/am-concept-d15/projects/homegoods-bridgeville-pa.html",
+    "month": "2026-08",
+    "photos": [
+     "job-anchor-bridgeville-pa-2-p4-1",
+     "job-anchor-bridgeville-pa-2-p1-1",
+     "job-anchor-bridgeville-pa-2-p3-1",
+     "job-anchor-bridgeville-pa-2-p3-2",
+     "job-anchor-bridgeville-pa-2-p3-3",
+     "job-anchor-bridgeville-pa-2-p3-4",
+     "job-anchor-bridgeville-pa-2-p4-2"
+    ]
+   },
+   {
+    "id": "anchor-brick-nj",
+    "name": "HomeGoods, Brick, NJ",
+    "path": "/am-concept-d15/projects/homegoods-brick-nj.html",
+    "month": "2026-05",
+    "photos": [
+     "job-anchor-brick-nj-p5-1",
+     "job-anchor-brick-nj-p4-1",
+     "job-anchor-brick-nj-p4-2"
+    ]
+   }
+  ]
+ },
+ "marshalls": {
+  "page": "/am-concept-d15/brands/marshalls.html",
+  "jobs": [
+   {
+    "id": "anchor-buffalo-ny",
+    "name": "Marshalls, Buffalo, NY",
+    "path": "/am-concept-d15/projects/marshalls-buffalo-ny.html",
+    "month": "2026-05",
+    "photos": [
+     "job-anchor-buffalo-ny-p5-1",
+     "job-anchor-buffalo-ny-p4-1",
+     "job-anchor-buffalo-ny-p4-2",
+     "job-anchor-buffalo-ny-p4-3",
+     "job-anchor-buffalo-ny-p5-2"
+    ]
+   },
+   {
+    "id": "anchor-cheektowaga-ny",
+    "name": "Marshalls, Cheektowaga, NY",
+    "path": "/am-concept-d15/projects/marshalls-cheektowaga-ny.html",
+    "month": "2026-05",
+    "photos": [
+     "job-anchor-cheektowaga-ny-p6-3",
+     "job-anchor-cheektowaga-ny-p6-1",
+     "job-anchor-cheektowaga-ny-p6-2",
+     "job-anchor-cheektowaga-ny-p6-4",
+     "job-anchor-cheektowaga-ny-p6-5",
+     "job-anchor-cheektowaga-ny-p6-6"
+    ]
+   }
+  ]
+ },
+ "ross-dress-for-less": {
+  "page": "/am-concept-d15/brands/ross-dress-for-less.html",
+  "jobs": [
+   {
+    "id": "anchor-howell-nj",
+    "name": "Ross, Howell, NJ",
+    "path": "/am-concept-d15/projects/ross-howell-nj.html",
+    "month": "2026-10",
+    "photos": [
+     "job-anchor-howell-nj-p3-1",
+     "job-anchor-howell-nj-p2-1",
+     "job-anchor-howell-nj-p2-2"
+    ]
+   },
+   {
+    "id": "anchor-sunnyside-ny",
+    "name": "Ross, Sunnyside, NY",
+    "path": "/am-concept-d15/projects/ross-sunnyside-ny.html",
+    "month": "2026-09",
+    "photos": [
+     "job-anchor-sunnyside-ny-p5-1",
+     "job-anchor-sunnyside-ny-p1-1",
+     "job-anchor-sunnyside-ny-p2-1",
+     "job-anchor-sunnyside-ny-p3-1",
+     "job-anchor-sunnyside-ny-p3-2",
+     "job-anchor-sunnyside-ny-p5-2",
+     "job-anchor-sunnyside-ny-p5-3",
+     "job-anchor-sunnyside-ny-p5-4",
+     "job-anchor-sunnyside-ny-p5-5",
+     "job-anchor-sunnyside-ny-p5-6",
+     "job-anchor-sunnyside-ny-p5-7",
+     "job-anchor-sunnyside-ny-p5-8",
+     "job-anchor-sunnyside-ny-p5-9",
+     "job-anchor-sunnyside-ny-p5-10"
+    ]
+   },
+   {
+    "id": "anchor-parsippany-nj",
+    "name": "Ross, Parsippany, NJ",
+    "path": "/am-concept-d15/projects/ross-parsippany-nj.html",
+    "month": "2026-06",
+    "photos": [
+     "job-anchor-parsippany-nj-p4-1",
+     "job-anchor-parsippany-nj-p2-1",
+     "job-anchor-parsippany-nj-p3-1",
+     "job-anchor-parsippany-nj-p3-2",
+     "job-anchor-parsippany-nj-p3-3"
+    ]
+   },
+   {
+    "id": "anchor-somers-point-nj",
+    "name": "Ross, Somers Point, NJ",
+    "path": "/am-concept-d15/projects/ross-somers-point-nj.html",
+    "month": "2026-05",
+    "photos": [
+     "job-anchor-somers-point-nj-p3-1",
+     "job-anchor-somers-point-nj-p1-1",
+     "job-anchor-somers-point-nj-p2-1",
+     "job-anchor-somers-point-nj-p2-2",
+     "job-anchor-somers-point-nj-p2-3",
+     "job-anchor-somers-point-nj-p2-4",
+     "job-anchor-somers-point-nj-p2-5",
+     "job-anchor-somers-point-nj-p3-2"
+    ]
+   },
+   {
+    "id": "anchor-lake-grove-ny",
+    "name": "Ross, Lake Grove, NY",
+    "path": "/am-concept-d15/projects/ross-lake-grove-ny.html",
+    "month": "2025-12",
+    "photos": [
+     "job-anchor-lake-grove-ny-p2-1"
+    ]
+   }
+  ]
+ },
+ "sierra": {
+  "page": "/am-concept-d15/brands/sierra.html",
+  "jobs": [
+   {
+    "id": "anchor-bridgeville-pa",
+    "name": "Sierra, Bridgeville, PA",
+    "path": "/am-concept-d15/projects/sierra-bridgeville-pa.html",
+    "month": "2026-10",
+    "photos": [
+     "job-anchor-bridgeville-pa-p6-1",
+     "job-anchor-bridgeville-pa-p5-1",
+     "job-anchor-bridgeville-pa-p6-2",
+     "job-anchor-bridgeville-pa-p6-3",
+     "job-anchor-bridgeville-pa-p6-4",
+     "job-anchor-bridgeville-pa-p6-5"
+    ]
+   }
+  ]
+ }
+}

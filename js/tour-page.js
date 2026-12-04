@@ -152,6 +152,7 @@ if (frame && root && panel) {
         initSlides(els.photo);
       }
     }
+    els.photo.setAttribute('data-ready', '');   // first photo is in: the panel photo may paint (refine-2 4.6)
   }
 
   // 7-column phase index under the stepper: numeral, name, first sentence of the phase text; a click jumps the stage to that phase
@@ -198,6 +199,7 @@ if (frame && root && panel) {
     },
   });
 
+  els.photo.setAttribute('data-ready', '');   // also when the model never mounted (no render ran)
   const openBuilding = (id) => {
     const api = tour || root.__tour;
     if (api) api.setBuilding(id);

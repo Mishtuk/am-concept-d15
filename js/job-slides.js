@@ -43,17 +43,14 @@ export function jobPhotoNode(index, building, phase) {
     b.append(picture(list[0], true));
     return { node: b, caption: capOf(list[0]), count: 1 };
   }
-  const root = el('div', 'slides slides-bare');
-  root.setAttribute('data-slides', '');
+  const root = el('div', 'slides slides--loop slides-bare');   // a panel photo stands alone: the loop class (refine-2 4.2)
+  root.setAttribute('data-slides', ''); root.setAttribute('data-play', 'loop');
   const vp = el('div', 'slides-vp');
   vp.setAttribute('role', 'region'); vp.setAttribute('aria-roledescription', 'carousel'); vp.setAttribute('aria-label', 'Photos from jobs like this one'); vp.tabIndex = 0;
   vp.setAttribute('aria-description', 'Press Enter to open the photo viewer.');
-  const bar = el('div', 'slides-bar');
+  const ctl = el('div', 'slides-ctl');   // [prev][pause][next], shown on hover/focus, always on touch
   const play = el('button', 'slides-play');
   play.type = 'button'; play.setAttribute('aria-label', 'Pause slideshow'); play.hidden = true; play.append(svg(ICON.pause));
-  const count = el('span', 'slides-count', `1 / ${list.length}`);
-  count.setAttribute('aria-hidden', 'true'); count.hidden = true;
-  bar.append(play, count);
   const track = el('ul', 'slides-track');
   track.setAttribute('aria-live', 'off');
   list.forEach((p, i) => {
@@ -70,7 +67,8 @@ export function jobPhotoNode(index, building, phase) {
     track.append(li);
   });
   const mk = (dir) => { const b = el('button', `slides-${dir}`); b.type = 'button'; b.hidden = true; b.setAttribute('aria-label', dir === 'prev' ? 'Previous photo' : 'Next photo'); b.append(svg(ICON[dir])); return b; };
-  vp.append(bar, track, mk('prev'), mk('next'));
+  ctl.append(mk('prev'), play, mk('next'));
+  vp.append(ctl, track);
   root.append(vp);
   return { node: root, caption: capOf(list[0]), count: list.length };
 }

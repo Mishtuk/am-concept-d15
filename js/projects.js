@@ -1,6 +1,6 @@
 // Projects: filter (radios, ?type=), photo count, hover phases, Recent work band placement. A click on a card opens the shared photo viewer (viewer.js).
 // Text comes from the page's own markup; nothing from the URL is ever shown.
-import { typeFromQuery, queryForType, matchesType, countLine, bandIndex, INITIAL, moreLabel, phaseSequence, HOVER_START_MS, HOVER_STEP_MS } from './projects-core.js';
+import { typeFromQuery, queryForType, matchesType, countLine, bandIndex, INITIAL, moreLabel, phaseSequence, HOVER_START_MS, HOVER_FIRST_MS, HOVER_STEP_MS } from './projects-core.js';
 import { loadJobData } from './job-data.js';
 import { hoverPlan, jobOf, phaseLine } from './viewer-core.js';
 
@@ -46,9 +46,9 @@ more.addEventListener('click', () => {   // reveal the rest; focus moves to the 
 document.querySelector('[data-show-all]')?.addEventListener('click', () => { expanded = false; apply('all', true); radios[0].focus(); });
 apply(typeFromQuery(location.search), false);
 
-// ---- hover phases: hovering (or keyboard-focusing) a card cross-fades through photos, then back to its own ----
-// A card whose photo belongs to a job with 3 or more photos steps through that job's own photos in phase order. Any other card shows one
-// photo per phase 1 to 5 from other jobs (the page says which). Touch has no hover, so a tap only opens the viewer. Reduced motion: no cycling.
+// ---- hover class (refine-2 4.1): hovering (or keyboard-focusing) a card zooms out slightly and cross-fades (900 ms) through photos, one per 2.5 s ----
+// A card whose photo belongs to a job steps through that job's own photos in phase order (a job with one photo only zooms). A loose photo
+// shows one photo per phase 1 to 5 from other jobs. Touch has no hover, so a tap only opens the viewer. Reduced motion: no zoom, no cycling.
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const plainItems = items.filter((li) => !li.dataset.job);   // the job cards repeat a photo that already has its own card
 const bank = plainItems.map((li) => ({ slug: li.dataset.slug, phase: Number(li.dataset.phase) || 0, li }));
@@ -89,29 +89,38 @@ function build(c, { index, phases }) {   // first hover: the photos for this car
 }
 function settle(c) {   // ease back (the CSS fade) to the card's own photo and caption
   clearTimeout(c.timer);
+  c.li.classList.remove('is-hov');
   for (const l of c.layers || []) l.layer.classList.remove('on');
   c.tag.replaceChildren(...c.saved.map((n) => n.cloneNode(true)));
 }
-async function startCycle(li) {
+function startCycle(li) {
   if (reducedMotion.matches) return;
   const c = cardOf(li);
   if (c.active) return;
   c.active = true;
   const run = ++c.run;
-  const data = await loadData();
-  if (!c.active || c.run !== run) return;
-  if (!c.layers) build(c, data);
-  let k = 0;
-  const tick = () => {
-    if (!c.active || c.run !== run) return;
-    if (k < c.layers.length) {
-      c.layers[k].layer.classList.add('on');
-      c.tag.textContent = c.layers[k].line;
-      k++;
+  const live = () => c.active && c.run === run;
+  c.timer = setTimeout(async () => {   // the guard: sweeping the pointer across the grid starts nothing
+    li.classList.add('is-hov');   // zoom out (CSS, 600 ms)
+    const data = await loadData();
+    if (!live()) return;
+    if (!c.layers) build(c, data);
+    let k = 0;
+    const tick = () => {
+      if (!live() || !c.layers.length) return;   // one photo: zoom only
+      if (k < c.layers.length) {
+        c.layers[k].layer.classList.add('on');
+        c.tag.textContent = c.layers[k].line;
+        k++;
+      } else {   // back to the card's own photo, then round again while the pointer stays
+        for (const l of c.layers) l.layer.classList.remove('on');
+        c.tag.replaceChildren(...c.saved.map((n) => n.cloneNode(true)));
+        k = 0;
+      }
       c.timer = setTimeout(tick, HOVER_STEP_MS);
-    } else settle(c);   // the last step is the card's own photo
-  };
-  c.timer = setTimeout(tick, HOVER_START_MS);
+    };
+    c.timer = setTimeout(tick, HOVER_FIRST_MS);
+  }, HOVER_START_MS);
 }
 function stopCycle(li) {
   const c = cards.get(li);

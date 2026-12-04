@@ -2,7 +2,7 @@
 // A "photo" is { slug, phase (0 = none), cat, job (id or ''), alt, w: [sizes], fx, fy, width, height }; a "job" is a jobs.json entry.
 export const MAX_RELATED = 8;
 export const TOTAL_PHASES = 7;
-export const MIN_JOB_HOVER = 3;   // a job with this many photos (or more) cycles its own photos on hover
+export const MIN_JOB_HOVER = 1;   // a card whose photo belongs to a job cycles that job's own photos on hover (one photo: it only zooms)
 export const MAX_HOVER_STEPS = 6;
 
 const CAT_LABEL = Object.freeze({ completed: 'Completed store', buildout: 'Build-out', construction: 'Construction', maintenance: 'Maintenance', facility: 'Facility', team: 'Our team' });
@@ -14,8 +14,8 @@ export const placeName = (town) => String(town).replace(/,\s*([A-Z]{2})$/, ' $1'
 /** "Anchor store, Bridgeville PA": brand-neutral, from jobs.json only. */
 export const jobLine = (job) => `${job.storeType}, ${placeName(job.town)}`;
 
-/** "Phase 2 of 7 · Structure and framing" (the name is optional). */
-export const phaseLine = (n, total, name) => `Phase ${n} of ${total}${name ? ` · ${name}` : ''}`;
+/** "Phase 2 · Structure and framing" (the name is optional). */
+export const phaseLine = (n, total, name) => `Phase ${n}${name ? ` · ${name}` : ''}`;
 
 /** Viewer caption for a photo: its phase, else its category. */
 export const captionOf = (photo, phases = []) =>
@@ -122,9 +122,9 @@ export function sample(list, max) {
 }
 
 /**
- * Photos for a Projects card to cycle through on hover. A card whose photo belongs to a job with >= 3 photos steps through
- * that job's own photos in phase order (never the card's own photo, which the card settles back to). Any other card keeps the
- * mixed behaviour: `mixed` is the caller's one-photo-per-phase pick from other jobs.
+ * Photos for a Projects card to cycle through on hover. A card whose photo belongs to a job steps through that job's own photos
+ * in phase order (never the card's own photo, which the card settles back to; a job with one photo gives an empty sequence,
+ * so the card only zooms; refine-2 4.1). Any other card keeps the mixed behaviour: `mixed` is the caller's one-photo-per-phase pick from other jobs.
  * Returns { mode: 'job' | 'mixed', seq }.
  */
 export function hoverPlan(ownSlug, jobPhotos, mixed) {

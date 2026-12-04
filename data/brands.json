@@ -2,190 +2,216 @@
  {
   "name": "Advance Auto Parts",
   "slug": "advance-auto-parts",
-  "file": "media/brands/advance-auto-parts.webp",
-  "width": 239,
-  "height": 60
+  "file": "media/brands-color/advance-auto-parts.webp",
+  "width": 416,
+  "height": 160,
+  "url": "https://advanceautoparts.com/"
  },
  {
   "name": "Allied",
   "slug": "allied",
-  "file": "media/brands/allied.webp",
-  "width": 320,
-  "height": 68
+  "file": "media/brands-color/allied.webp",
+  "width": 640,
+  "height": 130
  },
  {
   "name": "Burlington",
   "slug": "burlington",
-  "file": "media/brands/burlington.webp",
-  "width": 320,
-  "height": 76
+  "file": "media/brands-color/burlington.webp",
+  "width": 523,
+  "height": 160,
+  "url": "https://www.burlington.com/"
  },
  {
   "name": "CAVA",
   "slug": "cava",
-  "file": "media/brands/cava.webp",
-  "width": 244,
-  "height": 92
+  "file": "media/brands-color/cava.webp",
+  "width": 484,
+  "height": 160,
+  "url": "https://cava.com/"
  },
  {
   "name": "Chipotle",
   "slug": "chipotle",
-  "file": "media/brands/chipotle.webp",
-  "width": 120,
-  "height": 120
+  "file": "media/brands-color/chipotle.webp",
+  "width": 160,
+  "height": 160,
+  "url": "https://www.chipotle.com/"
  },
  {
   "name": "Club Champion",
   "slug": "club-champion",
-  "file": "media/brands/club-champion.webp",
-  "width": 320,
-  "height": 72
+  "file": "media/brands-color/club-champion.webp",
+  "width": 640,
+  "height": 138,
+  "url": "https://clubchampion.com/"
  },
  {
   "name": "dd's DISCOUNTS",
   "slug": "dds-discounts",
-  "file": "media/brands/dds-discounts.webp",
-  "width": 170,
-  "height": 92
+  "file": "media/brands-color/dds-discounts.webp",
+  "width": 299,
+  "height": 160,
+  "url": "https://www.ddsdiscounts.com/"
  },
  {
   "name": "Federal Realty",
   "slug": "federal-realty",
-  "file": "media/brands/federal-realty.webp",
-  "width": 299,
-  "height": 92
+  "file": "media/brands-color/federal-realty.webp",
+  "width": 549,
+  "height": 160,
+  "url": "https://www.federalrealty.com/"
  },
  {
   "name": "Five Below",
   "slug": "five-below",
-  "file": "media/brands/five-below.webp",
-  "width": 320,
-  "height": 49
+  "file": "media/brands-color/five-below.webp",
+  "width": 640,
+  "height": 91,
+  "url": "https://www.fivebelow.com/"
  },
  {
   "name": "Hallmark",
   "slug": "hallmark",
-  "file": "media/brands/hallmark.webp",
-  "width": 234,
-  "height": 92
+  "file": "media/brands-color/hallmark.webp",
+  "width": 424,
+  "height": 160,
+  "url": "https://www.hallmark.com/"
  },
  {
   "name": "Harbor Freight",
   "slug": "harbor-freight",
-  "file": "media/brands/harbor-freight.webp",
-  "width": 100,
-  "height": 50
+  "file": "media/brands-color/harbor-freight.webp",
+  "width": 640,
+  "height": 119,
+  "url": "https://www.harborfreight.com/"
  },
  {
   "name": "HomeGoods",
   "slug": "homegoods",
-  "file": "media/brands/homegoods.webp",
-  "width": 320,
-  "height": 75
+  "file": "media/brands-color/homegoods.webp",
+  "width": 640,
+  "height": 155,
+  "url": "https://www.homegoods.com/"
  },
  {
   "name": "HomeSense",
   "slug": "homesense",
-  "file": "media/brands/homesense.webp",
-  "width": 264,
-  "height": 37
+  "file": "media/brands-color/homesense.webp",
+  "width": 603,
+  "height": 160,
+  "url": "https://us.homesense.com/"
  },
  {
   "name": "Kimco Realty",
   "slug": "kimco-realty",
-  "file": "media/brands/kimco-realty.webp",
-  "width": 320,
-  "height": 65
+  "file": "media/brands-color/kimco-realty.webp",
+  "width": 640,
+  "height": 130,
+  "url": "https://www.kimcorealty.com/"
  },
  {
   "name": "Marshalls",
   "slug": "marshalls",
-  "file": "media/brands/marshalls.webp",
-  "width": 320,
-  "height": 65
+  "file": "media/brands-color/marshalls.webp",
+  "width": 640,
+  "height": 127,
+  "url": "https://www.marshalls.com/"
  },
  {
   "name": "Metro Commercial",
   "slug": "metro-commercial",
-  "file": "media/brands/metro-commercial.webp",
-  "width": 320,
-  "height": 87
+  "file": "media/brands-color/metro-commercial.webp",
+  "width": 160,
+  "height": 160,
+  "url": "https://www.metrocommercial.com/",
+  "nameLabel": true
  },
  {
   "name": "Michaels",
   "slug": "michaels",
-  "file": "media/brands/michaels.webp",
-  "width": 320,
-  "height": 89
+  "file": "media/brands-color/michaels.webp",
+  "width": 599,
+  "height": 160,
+  "url": "https://www.michaels.com/"
  },
  {
   "name": "Paramount Realty",
   "slug": "paramount-realty",
-  "file": "media/brands/paramount-realty.webp",
-  "width": 210,
-  "height": 50
+  "file": "media/brands-color/paramount-realty.webp",
+  "width": 640,
+  "height": 145
  },
  {
   "name": "Petco",
   "slug": "petco",
-  "file": "media/brands/petco.webp",
-  "width": 320,
-  "height": 73
+  "file": "media/brands-color/petco.webp",
+  "width": 460,
+  "height": 160,
+  "url": "https://www.petco.com/"
  },
  {
   "name": "Pretium",
   "slug": "pretium",
-  "file": "media/brands/pretium.webp",
-  "width": 320,
-  "height": 47
+  "file": "media/brands-color/pretium.webp",
+  "width": 172,
+  "height": 160,
+  "url": "https://pretium.com/",
+  "nameLabel": true
  },
  {
   "name": "Ross Dress for Less",
   "slug": "ross-dress-for-less",
-  "file": "media/brands/ross-dress-for-less.webp",
-  "width": 231,
-  "height": 92
+  "file": "media/brands-color/ross-dress-for-less.webp",
+  "width": 563,
+  "height": 160,
+  "url": "https://www.rossstores.com/"
  },
  {
   "name": "Sierra",
   "slug": "sierra",
-  "file": "media/brands/sierra.webp",
-  "width": 320,
-  "height": 82
+  "file": "media/brands-color/sierra.webp",
+  "width": 640,
+  "height": 117,
+  "url": "https://www.sierra.com/"
  },
  {
   "name": "Starbucks",
   "slug": "starbucks",
-  "file": "media/brands/starbucks.webp",
-  "width": 121,
-  "height": 120
+  "file": "media/brands-color/starbucks.webp",
+  "width": 159,
+  "height": 160,
+  "url": "https://www.starbucks.com/"
  },
  {
   "name": "TJ Maxx",
   "slug": "tj-maxx",
-  "file": "media/brands/tj-maxx.webp",
-  "width": 320,
-  "height": 77
+  "file": "media/brands-color/tj-maxx.webp",
+  "width": 640,
+  "height": 149,
+  "url": "https://tjmaxx.tjx.com/"
  },
  {
   "name": "Ulta Beauty",
   "slug": "ulta-beauty",
-  "file": "media/brands/ulta-beauty.webp",
-  "width": 220,
-  "height": 92
+  "file": "media/brands-color/ulta-beauty.webp",
+  "width": 396,
+  "height": 160,
+  "url": "https://www.ulta.com/"
  },
  {
   "name": "Verizon",
   "slug": "verizon",
-  "file": "media/brands/verizon.webp",
-  "width": 250,
-  "height": 92
+  "file": "media/brands-color/verizon.webp",
+  "width": 640,
+  "height": 143,
+  "url": "https://www.verizon.com/"
  },
  {
   "name": "Wilder",
   "slug": "wilder",
-  "file": "media/brands/wilder.webp",
-  "width": 181,
-  "height": 50
+  "file": "media/brands-color/wilder.webp",
+  "width": 414,
+  "height": 160
  }
 ]

@@ -140,3 +140,4 @@ if (railLinks.length && 'IntersectionObserver' in window) {
 }
 // photo slideshows load their own script only on pages that have one
 if (document.querySelector('[data-slides]')) import('./slides.js');
+if (document.querySelector('.logo-btn[data-brand]')) import('./brand-viewer.js');   // the brand viewer: a click on a logo tile opens that brand's work (refine-2 6.2)

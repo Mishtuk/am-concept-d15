@@ -25,11 +25,9 @@ export const step = (i, n, d) => (i + d + n) % n;
 /** Where the Recent work band goes in a grid of `visible` photos: after the 8th at every width (when there are more than 8), else after the grid. */
 export const bandIndex = (visible) => (visible > 8 ? 8 : visible);
 
-// ---- hover phases: a card cycles through the build phases, then settles on its own photo ----
+// ---- hover: a card zooms out and cycles (its job's own photos, or the build phases for a loose photo) ----
 export const PHASE_STEPS = Object.freeze([1, 2, 3, 4, 5]);
-export const HOVER_START_MS = 250;   // a small wait, so sweeping the mouse across the grid does not flash
-export const HOVER_STEP_MS = 900;
-export const HOVER_FADE_MS = 300;
+export { HOVER_START_MS, HOVER_FIRST_MS, HOVER_STEP_MS, HOVER_FADE_MS, HOVER_OUT_MS, ZOOM_REST, ZOOM_MS } from './slides-core.js';   // one set of timings: 250 ms guard, first change 1.2 s, then 2.5 s, 900 ms fade (refine-2 4.1)
 
 /**
  * One photo per phase 1 to 5 from the bank ([{ slug, phase }]), never the card's own photo. The pick shifts with the card's
@@ -44,5 +42,5 @@ export function phaseSequence(index, bank, ownSlug) {
   return out;
 }
 
-/** "Phase 2 of 7 · Structure and framing" (the name is optional). */
-export const phaseLine = (n, total, name) => `Phase ${n} of ${total}${name ? ` · ${name}` : ''}`;
+/** "Phase 2 · Structure and framing" (the name is optional). */
+export const phaseLine = (n, total, name) => `Phase ${n}${name ? ` · ${name}` : ''}`;

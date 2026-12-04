@@ -1,6 +1,9 @@
-// Photo slideshows (D19): side arrows, drag/swipe, keys, Pause/Play, position count. Auto-advance only when motion is welcome.
+// Photo slideshows (D19, refine-2 section 4). Two classes, set by data-play on the root (fill-photos "play=loop|hover"):
+//   loop  plays on its own every 6.5 s; prev / pause / next cluster (shown on hover and focus, always on touch); drag, keys.
+//   hover still on image 1 with a slight zoom; only a pointer (or keyboard focus) zooms it out and cycles every 2.5 s. No controls, no counter.
+// Nothing moves on its own under prefers-reduced-motion.
 // Markup comes from tools/fill-photos.mjs ([[slides ...]]). Slides 2+ ship inside <template>; only the current slide and its two neighbours load.
-import { AUTO_MS, HOLD_MS, wrapIndex, stepIndex, countText, pickIndex, axisOf, commitDrag, dragSpeed, firstDelay, fadeFor, canAutoAdvance } from './slides-core.js';
+import { LOOP_MS, HOLD_MS, HOVER_START_MS, HOVER_FIRST_MS, HOVER_STEP_MS, wrapIndex, pickIndex, axisOf, commitDrag, dragSpeed, firstDelay, fadeFor, canAutoAdvance, canHoverCycle, playOf } from './slides-core.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const ctls = new WeakMap();
@@ -19,11 +22,12 @@ function make(root) {
   const n = slides.length;
   const slugs = slides.map((s) => s.dataset.slug || '');
   const prev = root.querySelector('.slides-prev'), next = root.querySelector('.slides-next');
-  const play = root.querySelector('.slides-play'), count = root.querySelector('.slides-count');
+  const play = root.querySelector('.slides-play');
+  const mode = playOf(root.dataset.play);
   const track = root.querySelector('.slides-track');
   const cap = (root.closest('figure') || root).querySelector('[data-slides-cap]');
   const k = started++;
-  let cur = 0, paused = false, onScreen = false, hover = false, focus = false, firstDone = false, holdUntil = 0, timer = 0, dragSt = null, swallow = false;
+  let cur = 0, paused = false, onScreen = false, focus = false, hovOn = false, hovTimer = 0, firstDone = false, holdUntil = 0, timer = 0, dragSt = null, swallow = false;
 
   const hydrate = (i) => {
     const li = slides[wrapIndex(i, n)];
@@ -41,7 +45,6 @@ function make(root) {
       s.toggleAttribute('inert', j !== i);
       s.setAttribute('aria-hidden', String(j !== i));
     });
-    if (count) count.textContent = countText(i, n);
     if (cap && slides[i].dataset.cap) cap.textContent = slides[i].dataset.cap;
     if (warmUp) warm();
   }
@@ -57,9 +60,10 @@ function make(root) {
 
   function schedule() {
     clearTimeout(timer);
-    const ok = canAutoAdvance({ motionOk: !reduced.matches, paused, onScreen, tabVisible: !document.hidden, inside: hover || focus });
+    if (mode !== 'loop') return;
+    const ok = canAutoAdvance({ motionOk: !reduced.matches, paused, onScreen, tabVisible: !document.hidden, inside: focus });   // a pointer over a loop keeps it playing (D18 call 11)
     if (!ok || dragSt) return;
-    const base = firstDone ? AUTO_MS : firstDelay(k);
+    const base = firstDone ? LOOP_MS : firstDelay(k);
     const wait = Math.max(base, holdUntil - Date.now());
     timer = setTimeout(() => { firstDone = true; go(1, 'auto'); schedule(); }, wait);
   }
@@ -69,6 +73,20 @@ function make(root) {
     play.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
     play.firstElementChild?.firstElementChild?.setAttribute('d', paused ? 'M8 5l11 7-11 7z' : 'M8 5v14M16 5v14');
     track.setAttribute('aria-live', paused ? 'polite' : 'off');
+  }
+
+  // ---- hover class: zoom out and cycle while the pointer (or keyboard focus) is on it, ease back to image 1 on leave ----
+  function hoverStep() { if (!hovOn) return; go(1, 'hover'); hovTimer = setTimeout(hoverStep, HOVER_STEP_MS); }
+  function hoverStart(pointerType) {
+    if (mode !== 'hover' || hovOn || !canHoverCycle({ motionOk: !reduced.matches, pointerType })) return;
+    hovOn = true;
+    hovTimer = setTimeout(() => { root.classList.add('is-hov'); hovTimer = setTimeout(hoverStep, HOVER_FIRST_MS); }, HOVER_START_MS);   // the guard: a sweep across the grid starts nothing
+  }
+  function hoverStop() {
+    if (!hovOn) return;
+    hovOn = false; clearTimeout(hovTimer);
+    root.classList.remove('is-hov');
+    if (cur !== 0) { root.style.setProperty('--fade', `${fadeFor('out', reduced.matches)}ms`); show(0); }
   }
 
   // ---- drag / swipe (pointer events: mouse, touch and pen) ----
@@ -84,7 +102,7 @@ function make(root) {
     }
   }
   vp.addEventListener('pointerdown', (e) => {
-    if (n < 2 || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button')) return;
+    if (mode !== 'loop' || n < 2 || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button')) return;
     dragSt = { id: e.pointerId, x0: e.clientX, y0: e.clientY, W: vp.clientWidth || 1, drag: false, dir: 0, peek: null, to: cur, samples: [{ x: e.clientX, t: performance.now() }] };
     clearTimeout(timer);
   });
@@ -142,10 +160,14 @@ function make(root) {
     } else return;
     e.preventDefault();
   });
-  // hover (mouse only, so a tap does not pause for good) or keyboard focus inside pauses for that long only
-  root.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hover = true; schedule(); } });
-  root.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hover = false; schedule(); } });
-  const focusNow = () => { focus = root.matches(':has(:focus-visible)'); schedule(); };
+  // loop: keyboard focus inside pauses for that long only. hover: pointer or keyboard focus runs the cycle.
+  root.addEventListener('pointerenter', (e) => hoverStart(e.pointerType));
+  root.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hoverStop(); });
+  const focusNow = () => {
+    focus = root.matches(':has(:focus-visible)');
+    if (mode === 'hover') focus ? hoverStart('key') : hoverStop();
+    schedule();
+  };
   root.addEventListener('focusin', focusNow);
   root.addEventListener('focusout', () => setTimeout(focusNow, 0));
 
@@ -153,13 +175,12 @@ function make(root) {
     root, slug: () => slugs[cur], warm,
     setOnScreen(v) { onScreen = v; schedule(); },
     reset() { root.style.setProperty('--fade', '0ms'); show(0); holdUntil = 0; firstDone = false; schedule(); },
-    refresh() { paintPlay(); schedule(); },
+    refresh() { if (reduced.matches) hoverStop(); paintPlay(); schedule(); },
   };
   // start: controls on, the first neighbours wait until the slideshow is near the screen
   if (prev) prev.hidden = false;
   if (next) next.hidden = false;
-  if (count) count.hidden = false;
-  vp.classList.add('can-drag');
+  if (mode === 'loop') vp.classList.add('can-drag');
   paintPlay();
   show(0, false);
   return ctl;

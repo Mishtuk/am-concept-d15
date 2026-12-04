@@ -45,3 +45,19 @@ section[aria-labelledby^="n-"] > .wrap > h2.label { color: var(--text); margin-b
 @media (min-width: 820px) { .sp-news li { grid-template-columns: 12rem minmax(0, 1fr) auto; align-items: baseline; gap: var(--s-4); } }
 .sp-table th a { display: inline-flex; align-items: center; min-height: var(--tap); }
 .sp-head h1 { overflow-wrap: anywhere; }
+/* brand program pages (/am-concept-d15/brands/<slug>.html, refine-2 6.4) */
+.bp-side { display: grid; gap: var(--s-3); justify-items: start; align-content: end; }
+.bp-logo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; width: min(320px, 100%); aspect-ratio: 320 / 120; padding: 8px 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--logo-tile); color: #1A1A1A; font: 600 1rem/1.15 var(--font-body); text-align: center; }
+.bp-logo img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; min-height: 0; }
+.bp-logo:has(.logo-name) img { max-height: 55%; }
+.bp-visit { margin: 0; }
+.bp-grid li { aspect-ratio: auto; background: none; overflow: visible; display: grid; align-content: start; gap: .25rem; }
+.bp-grid .photo-open { position: relative; inset: auto; z-index: auto; display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; background: var(--bg2); overflow: hidden; cursor: zoom-in; }
+.bp-grid .photo-open img { transform: scale(1.06); transition: transform 600ms cubic-bezier(.2, .7, .2, 1); }
+.bp-grid .photo-open:hover img, .bp-grid .photo-open:focus-visible img { transform: none; }
+.bp-grid .photo-open:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .bp-grid .photo-open img { transform: none; transition: none; } }
+.bp-cap { margin: var(--s-4) 0 var(--s-2); color: var(--muted); white-space: normal; }
+.bp-cap:first-of-type { margin-top: var(--s-3); }
+.bp-quotes .sp-quote .label { margin: var(--s-1) 0 0; color: var(--muted); white-space: normal; }
+.bp-quotes { display: grid; gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
