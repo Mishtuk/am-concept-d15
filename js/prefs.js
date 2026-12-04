@@ -7,3 +7,6 @@ export const cleanScheme = (v) => (SCHEMES.includes(v) ? v : '');
 export const effectiveTheme = (saved, prefersDark) => cleanTheme(saved) || (prefersDark ? 'dark' : 'light');
 export function readPref(store, key) { try { return store.getItem(key) || ''; } catch { return ''; } }
 export function writePref(store, key, value) { try { if (value) store.setItem(key, value); else store.removeItem(key); return true; } catch { return false; } }
+// The theme button shows the theme you get when you press it (moon = go dark, sun = go light); its label says the same.
+export const nextTheme = (saved, prefersDark) => (effectiveTheme(saved, prefersDark) === 'dark' ? 'light' : 'dark');
+export const fabLabel = (saved, prefersDark) => `Switch to ${nextTheme(saved, prefersDark)} theme`;

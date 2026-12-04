@@ -34,6 +34,7 @@ export function readPalette() {
   const base = {};
   for (const [k, [v, fb]] of Object.entries(SCENE_VARS)) base[k] = cssToColor(cs.getPropertyValue(v), fb);
   const white = new THREE.Color(1, 1, 1);
+  const glowVar = cs.getPropertyValue('--tour-glow').trim();
   // Is the scene dark? (designer may ship a dark sky) -> keep derived tones on the right side.
   const dark = base.sky.getHSL({}).l < 0.35;
   const lift = dark ? 0.12 : 0.5;
@@ -56,9 +57,12 @@ export function readPalette() {
     stripe: mix(base.wall, white, lift),
     light: mix(base.wall, white, lift),
     tree: mix(base.wall, base.ground, 0.4),
+    foliage: mix(base.ground, new THREE.Color('#6f8a72'), 0.3),   // HQ trees: muted green-grey, still a model
     duct: mix(base.steel, base.wall, 0.5),
     wood: mix(base.wall, base.accent, 0.28),
     warm: mix(base.accent, white, 0.55),
+    // new-piece highlight in daylight: a mid blue that reads on white walls and on navy steel alike (W6 review 2)
+    glow: glowVar ? cssToColor(glowVar, '#4a7fc9') : mix(base.accent, new THREE.Color('#6fa8ff'), 0.45),   // --tour-glow if a palette sets one
   };
 }
 

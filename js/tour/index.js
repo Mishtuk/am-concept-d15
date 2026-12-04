@@ -27,7 +27,7 @@ function parseHash() {
  * @param {HTMLElement} rootEl  container; may hold a [data-tour-fallback] element with <figure data-phase="N"> children
  * @param {object} [opts]
  *   data / dataUrl   tour content (default fetch '/am-concept-d15/data/tour.json')
- *   building 'A'|'B'|'C', phase 1-7, view 'orbit'|'walk'   initial state (a #b=A&p=7&v=walk hash wins when hash !== false)
+ *   building 'A'|'B'|'C'|'D', phase 1-7, view 'orbit'|'walk'   initial state (a #b=A&p=7&v=walk hash wins when hash !== false)
  *   phases           [n, ...] lock the stage to these phases (the others are disabled; Previous/Next skip them)
  *   lockBuilding     hide the building picker (the page picks the building)
  *   playAll          add "Play all phases" (user-started, Stop, one step per PLAY_MS, none under reduced motion)
@@ -38,7 +38,9 @@ function parseHash() {
  *   slots            { picker, pause, under, phasebar, card }: elements the page lays those parts out in (see ui.js)
  *   stageShift       () => 0..0.4, shifts the model right by that share of the stage width (room for a panel)
  *   onProgress(f)    0..1 while the stage is being made (drives the page's determinate loading bar)
- *   onChange(state)  called after every change with { building, phase, view }
+ *   onChange(state)  called after every change with { building, phase, view, asBuilt }
+ *   phaseBuilding    as-built buildings (Ivyland HQ) have no phases: a phase press switches to this building (default: the first with phases)
+ *   (as built, the phase band stays on the model with no phase checked and a one-line caption; a press switches: call 4)
  */
 export async function mountTour(rootEl, opts = {}) {
   const data = opts.data || (await (await fetch(opts.dataUrl || '/am-concept-d15/data/tour.json')).json());
@@ -46,15 +48,17 @@ export async function mountTour(rootEl, opts = {}) {
   const useHash = opts.hash ?? !compact;
   const t = data.ui;
   const progress = opts.onProgress || (() => {});
-  const ui = renderUI(rootEl, data, { compact, playAll: !!opts.playAll, lockBuilding: !!opts.lockBuilding, slots: opts.slots });
+  const ui = renderUI(rootEl, data, { compact, playAll: !!opts.playAll, lockBuilding: !!opts.lockBuilding, hideAsBuilt: Array.isArray(opts.phases) && opts.phases.length > 0, slots: opts.slots });
   progress(0.5);
   const allowed = Array.isArray(opts.phases) && opts.phases.length
     ? [...new Set(opts.phases.map(Number).filter((n) => n >= 1 && n <= 7))].sort((a, b) => a - b)
     : [1, 2, 3, 4, 5, 6, 7];
   const nearest = (n) => allowed.reduce((best, p) => (Math.abs(p - n) < Math.abs(best - n) ? p : best), allowed[0]);
   ui.pRadios.forEach((r) => { r.disabled = !allowed.includes(Number(r.value)); });
-  if (allowed.length === 1) ui.prev.closest('.tour-phasebar').hidden = true;   // one phase to show (Facility maintenance): no stepper
+  if (allowed.length === 1) { ui.phasebar.hidden = true; ui.band.hidden = true; }   // one phase to show (Facility maintenance): no stepper
   const ids = data.buildings.map((b) => b.id);
+  const isAsBuilt = (bid) => !!data.buildings.find((b) => b.id === bid)?.asBuilt;
+  const phaseBuilding = ids.includes(opts.phaseBuilding) && !isAsBuilt(opts.phaseBuilding) ? opts.phaseBuilding : ids.find((x) => !isAsBuilt(x));
   const init = { ...opts, ...(useHash ? parseHash() : {}) };
   const state = {
     building: ids.includes(init.building) ? init.building : ids[0],
@@ -77,6 +81,8 @@ export async function mountTour(rootEl, opts = {}) {
     stage = null;
     ui.stage.hidden = true;
     ui.nogl.hidden = false;
+    ui.hint.hidden = true;   // no model to drag (review 1 #7)
+    if (!ui.band.hidden) { ui.band.classList.add('is-flat'); ui.phasebar.prepend(ui.band); }   // the stepper leaves the hidden stage and still drives the photos
     if (ui.fallback) ui.fallback.hidden = false;
     rootEl.setAttribute('data-tour-mode', 'fallback');
     sync(false);
@@ -108,26 +114,38 @@ export async function mountTour(rootEl, opts = {}) {
   if (!stage) fail();
 
   // ---------- state -> UI ----------
-  const setHint = () => { ui.hint.textContent = compact && allowed.length > 1 ? t.hintCompact : state.view === 'walk' ? t.hintWalk : t.hintOrbit; };
+  // a declaration (hoisted): fail() runs sync() before this line when there is no WebGL
+  function setHint() { ui.hint.textContent = compact && allowed.length > 1 ? t.hintCompact : state.view === 'walk' ? t.hintWalk : t.hintOrbit; }
   function sync(announce = true) {
     const b = data.buildings.find((x) => x.id === state.building);
     const ph = data.phases[state.phase - 1];
+    const asBuilt = !!b.asBuilt;
+    rootEl.toggleAttribute('data-as-built', asBuilt);
     ui.bRadios.forEach((r) => (r.checked = r.value === state.building));
     ui.pRadios.forEach((r) => {
-      r.checked = Number(r.value) === state.phase;
-      r.closest('label').toggleAttribute('data-done', Number(r.value) < state.phase);
+      r.checked = !asBuilt && Number(r.value) === state.phase;   // as built: no phase is "current" (a press picks one)
+      r.closest('label').toggleAttribute('data-done', !asBuilt && Number(r.value) < state.phase);
     });
+    ui.bandHq.hidden = !asBuilt || ui.band.classList.contains('is-flat');   // no model (no WebGL): no "pick a phase" caption   // HQ: no phase checked, one line under the steps; a press loads the phase building
     ui.vRadios.forEach((r) => (r.checked = r.value === state.view));
-    ui.prev.setAttribute('aria-disabled', String(state.phase === allowed[0]));
-    ui.next.setAttribute('aria-disabled', String(state.phase === allowed[allowed.length - 1]));
-    if (ui.play) ui.play.hidden = !stage || rm.matches;   // under reduced motion the Next phase button does the job
+    ui.prev.setAttribute('aria-disabled', String(!asBuilt && state.phase === allowed[0]));
+    ui.next.setAttribute('aria-disabled', String(!asBuilt && state.phase === allowed[allowed.length - 1]));
+    if (ui.play) ui.play.hidden = !stage || rm.matches || asBuilt;   // under reduced motion the Next phase button does the job
     const kicker = t.phaseOf.replace('{n}', state.phase).replace('{total}', data.phases.length);
-    ui.kicker.textContent = `${b.name} · ${kicker}`;
-    ui.title.textContent = ph.title;
-    const desc = b.phases[String(state.phase)] || '';
-    if (ui.desc) ui.desc.textContent = desc;
-    ui.canvas.setAttribute('aria-label', `${t.canvasLabel} ${b.name}, ${kicker}: ${ph.title}. ${desc}`);
-    if (announce) ui.live.textContent = `${b.name}. ${kicker}: ${ph.title}.`;
+    if (asBuilt) {
+      ui.kicker.textContent = b.name;
+      ui.title.textContent = b.name;
+      if (ui.desc) ui.desc.textContent = b.note || '';
+      ui.canvas.setAttribute('aria-label', `${t.canvasLabel} ${b.name}. ${b.note || ''}`);
+      if (announce) ui.live.textContent = `${b.name}. ${b.note || ''}`;
+    } else {
+      ui.kicker.textContent = `${b.name} · ${kicker}`;
+      ui.title.textContent = ph.title;
+      const desc = b.phases[String(state.phase)] || '';
+      if (ui.desc) ui.desc.textContent = desc;
+      ui.canvas.setAttribute('aria-label', `${t.canvasLabel} ${b.name}, ${kicker}: ${ph.title}. ${desc}`);
+      if (announce) ui.live.textContent = `${b.name}. ${kicker}: ${ph.title}.`;
+    }
     setHint();
     if (ui.pad) ui.pad.hidden = state.view !== 'walk';
     rootEl.setAttribute('data-view', state.view);
@@ -139,7 +157,7 @@ export async function mountTour(rootEl, opts = {}) {
     }
     if (stage) {
       const anchors = stage.cur.anchors;
-      const list = (state.phase === 7 ? b.hotspots || [] : [])   // DESIGN 8: hotspots belong to phase 7 (ongoing care) only
+      const list = (state.phase === 7 && !asBuilt ? b.hotspots || [] : [])   // DESIGN 8: hotspots belong to phase 7 (ongoing care) only
         .filter((h) => h.phases.includes(7) && anchors[h.anchor])
         .map((h) => ({ ...h, anchor: anchors[h.anchor] }));
       if (stage.anim && list.length) {   // they appear only once the transition has settled (the latest call wins)
@@ -152,8 +170,30 @@ export async function mountTour(rootEl, opts = {}) {
       stage.dirty = true;
       stage.kick();
     }
-    if (useHash) history.replaceState(null, '', `#b=${state.building}&p=${state.phase}${state.view === 'walk' ? '&v=walk' : ''}`);
-    opts.onChange && opts.onChange({ ...state });
+    if (useHash) history.replaceState(null, '', `#b=${state.building}${asBuilt ? '' : `&p=${state.phase}`}${state.view === 'walk' ? '&v=walk' : ''}`);
+    opts.onChange && opts.onChange({ ...state, asBuilt });
+  }
+
+  // On-model label "Phase N · name" (review 1, owner: see the phases change). Shows when a change starts, holds until
+  // the build has settled, then fades. Reduced motion: shown at once, gone after 4 s or at the next change, no fade.
+  let flagT = 0, flagGen = 0;
+  function showFlag() {
+    const b = data.buildings.find((x) => x.id === state.building);
+    clearTimeout(flagT);
+    const gen = ++flagGen;
+    const f = ui.flag;
+    if (!stage || b.asBuilt) { f.classList.remove('is-on'); return; }
+    ui.flagN.textContent = t.phaseShort ? t.phaseShort.replace('{n}', state.phase) : `Phase ${state.phase}`;
+    ui.flagT.textContent = data.phases[state.phase - 1].short;
+    if (rm.matches) {
+      f.style.transition = 'none';
+      f.classList.add('is-on');
+      flagT = setTimeout(() => f.classList.remove('is-on'), 4000);
+      return;
+    }
+    f.style.transition = '';
+    f.classList.add('is-on');
+    stage.whenSettled(() => { if (gen === flagGen) flagT = setTimeout(() => f.classList.remove('is-on'), 200); });
   }
 
   const api = {
@@ -162,13 +202,23 @@ export async function mountTour(rootEl, opts = {}) {
       state.building = id;
       if (stage) stage.setBuilding(id, state.phase);
       sync();
+      showFlag();
     },
     setPhase(n) {
       n = nearest(Math.min(7, Math.max(1, n)));
+      if (isAsBuilt(state.building)) {   // HQ has no phases: a phase press opens the phase building at that phase
+        state.building = phaseBuilding;
+        state.phase = n;
+        if (stage) stage.setBuilding(phaseBuilding, n);
+        sync();
+        showFlag();
+        return;
+      }
       if (n === state.phase) return;
       state.phase = n;
       if (stage) stage.setPhase(n);
       sync();
+      showFlag();
     },
     setView(v) {
       if (compact || !stage || v === state.view) return;
@@ -178,11 +228,14 @@ export async function mountTour(rootEl, opts = {}) {
       ui.live.textContent = state.view === 'walk' ? t.walkOn : t.orbitOn;
     },
     step(dir) {   // previous or next allowed phase
+      if (isAsBuilt(state.building)) return api.setPhase(state.phase);   // from HQ: Previous / Next open the phase building where the stepper stands
       const i = allowed.indexOf(state.phase) + dir;
       if (i >= 0 && i < allowed.length) api.setPhase(allowed[i]);
     },
     stopPlay,
-    getState: () => ({ ...state }),
+    getState: () => ({ ...state, asBuilt: isAsBuilt(state.building) }),
+    lineArt: (bg) => stage && stage.setLineArt(bg),   // dev tools (stills): line drawing on a flat background
+    _stage: () => stage,   // dev tools and QA only
     stats: () => (stage ? stage.stats() : null),
     destroy() {
       clearInterval(playT);
@@ -283,6 +336,17 @@ export async function mountTour(rootEl, opts = {}) {
     stage.controls.addEventListener('start', () => stopPlay());   // a drag on the model stops Play all phases
     on(rm, 'change', () => { stage.reduced = rm.matches; stage.controls.enableDamping = !rm.matches; if (rm.matches) stage.cancelReturn(); stage.setAutoRotate(stage.autoRotate); });
     cleanups.push(watchTheme((p) => stage && stage.applyPalette(p)));
+
+    // the band covers the top of the stage: tell the framing (and the label) how much
+    const fitBand = () => {
+      const hpx = ui.band.hidden || ui.band.classList.contains('is-flat') ? 0 : Math.round(ui.band.offsetTop + ui.band.offsetHeight);
+      ui.stageEl.style.setProperty('--band-h', `${hpx}px`);
+      if (stage) stage.setInsets({ top: hpx });
+    };
+    const bro = new ResizeObserver(fitBand);
+    bro.observe(ui.band);
+    bro.observe(ui.stageEl);
+    cleanups.push(() => bro.disconnect());
 
     let inView = false;
     const io = new IntersectionObserver((es) => { inView = es[es.length - 1].isIntersecting; stage && stage.setActive(inView && !document.hidden); }, { rootMargin: '120px' });

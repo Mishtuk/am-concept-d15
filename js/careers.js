@@ -23,10 +23,12 @@ function apply(team, push) {
   for (const r of rows) {
     const li = el('li');
     const info = el('div');
-    const h = el('h3', r.title);
+    const h = el('h3');
+    // no line starts with "/am-concept-d15/", and no break after the hyphen in "Construction-Service" (a word joiner, which breaks only as a last resort at 200% text; owner item 10)
+    h.textContent = r.title.replace(/ \/ /g, ' / ').replace('Construction-Service', 'Construction-⁠Service');
     info.append(h, el('p', teamLabel(r.team), 'label'));
     if (r.note) info.append(el('p', r.note, 'role-note'));
-    const b = el('button', 'Apply', 'btn');
+    const b = el('button', 'Apply', 'btn btn-2');
     b.type = 'button';
     b.append(el('span', `: ${r.title}`, 'vh'));
     b.addEventListener('click', () => {

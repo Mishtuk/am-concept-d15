@@ -5,7 +5,7 @@ import { coveredBy, careHotspots } from './home-core.js';
 export function fillCover(el, phase) {
   el.textContent = '';
   coveredBy(phase).forEach((c, i) => {
-    if (i) el.append(' · ');
+    if (i) { const s = document.createElement('span'); s.className = 'sep'; s.setAttribute('aria-hidden', 'true'); s.textContent = '·'; el.append(' ', s, ' '); }
     const a = document.createElement('a');
     a.href = c.href;
     a.textContent = c.text;

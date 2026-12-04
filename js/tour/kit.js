@@ -122,6 +122,12 @@ export class Builder {
     return this;
   }
 
+  /** Low-poly ball (icosahedron) centred at (x,y,z): stylized tree crowns. */
+  ico(o, r, x, y, z, detail = 0) {
+    this.push(o, place(new THREE.IcosahedronGeometry(r, detail), x, y, z));
+    return this;
+  }
+
   /** Rooftop unit with curb and fan. */
   rtu(o, x, y, z, ry = 0) {
     this.box(o, 2.4, 0.3, 1.6, x, y, z, ry);

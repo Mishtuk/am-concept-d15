@@ -1,15 +1,18 @@
-// Shared behaviour: theme switch, Colors panel, header menu, services panel, action bar, service-page rail.
-import { cleanTheme, cleanScheme, effectiveTheme, readPref, writePref } from './prefs.js';
+// Shared behaviour: theme button and switch, Colors panel, header menu, services panel, action bar, service-page rail.
+import { cleanTheme, cleanScheme, effectiveTheme, nextTheme, fabLabel, readPref, writePref } from './prefs.js';
 import './viewer.js';   // job photo viewer: opens on a click on any job photo (loads its data on first use)
 
 const root = document.documentElement;
 const dark = matchMedia('(prefers-color-scheme: dark)');
 
+const fab = document.querySelector('[data-theme-fab]');
 function paintTheme() {
-  const now = effectiveTheme(readPref(localStorage, 'nmboc-theme'), dark.matches);
+  const saved = readPref(localStorage, 'nmboc-theme');
+  const now = effectiveTheme(saved, dark.matches);
   for (const sw of document.querySelectorAll('[data-theme-switch]')) {
     for (const b of sw.querySelectorAll('[data-theme-set]')) b.setAttribute('aria-checked', String(b.dataset.themeSet === now));
   }
+  fab?.setAttribute('aria-label', fabLabel(saved, dark.matches));   // the icon follows the CSS; the label follows the theme in force
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const metas = [...document.querySelectorAll('meta[name="theme-color"]')];
@@ -19,7 +22,7 @@ function setTheme(v) {
   if (v) root.dataset.theme = v;
   writePref(localStorage, 'nmboc-theme', v);
   paintTheme();
-  if (root.dataset.scheme) paintMeta();
+  paintMeta();
 }
 for (const sw of document.querySelectorAll('[data-theme-switch]')) {
   const btns = [...sw.querySelectorAll('[data-theme-set]')];
@@ -32,8 +35,13 @@ for (const sw of document.querySelectorAll('[data-theme-switch]')) {
     n.focus(); setTheme(n.dataset.themeSet);
   });
 }
+// the round theme button: one press flips the theme in force (a 200 ms crossfade when motion is allowed)
+fab?.addEventListener('click', () => {
+  const next = nextTheme(readPref(localStorage, 'nmboc-theme'), dark.matches);
+  if (document.startViewTransition && !reduced.matches) document.startViewTransition(() => setTheme(next)); else setTheme(next);
+});
 paintTheme();
-dark.addEventListener('change', paintTheme);
+dark.addEventListener('change', () => { paintTheme(); if (!readPref(localStorage, 'nmboc-theme')) paintMeta(); });
 
 // Colors: ten color sets (D19). The pick is saved in this browser and applied before first paint by theme-init.js.
 const colorLists = [...document.querySelectorAll('[data-colors-list]')];
@@ -51,31 +59,35 @@ colorLists.forEach((list, i) => {
     r.addEventListener('change', () => setScheme(r.value));
   }
 });
-if (root.dataset.scheme) paintMeta();
+if (root.dataset.scheme || root.dataset.theme) paintMeta();
 
 const cPanel = document.getElementById('colors-panel');
 const cBtns = [...document.querySelectorAll('[data-colors-open]')];
 const siteHead = document.querySelector('.site-head');
-// phones: the utility row scrolls away and only the main row stays stuck, so the sticky offset is the utility row's own height (it wraps to two rows on the narrowest phones)
-const utilRow = document.querySelector('.site-head .util');
-if (siteHead && utilRow && 'ResizeObserver' in window) new ResizeObserver(() => siteHead.style.setProperty('--util-h', `${utilRow.offsetHeight}px`)).observe(utilRow);
+// the top strip scrolls away and only the main row stays stuck, so the sticky offset is the strip's own height (0 below 820, where it is hidden; it can wrap taller at 200% text)
+const strip = document.querySelector('.site-head .strip');
+if (siteHead && strip && 'ResizeObserver' in window) new ResizeObserver(() => siteHead.style.setProperty('--strip-h', `${strip.offsetHeight}px`)).observe(strip);
 let closeSvc = () => {};   // set by the Services panel below, so only one header popover is open at a time
+let lastTrigger = null;   // the button that opened the panel (header or footer): focus returns there
 const closeColors = (back = true) => {
   if (!cPanel || cPanel.hidden) return;
   const had = cPanel.contains(document.activeElement);
   cPanel.hidden = true;
   for (const b of cBtns) b.setAttribute('aria-expanded', 'false');
-  if (back && had) (cBtns.find((b) => b.offsetParent) || cBtns[0])?.focus();
+  cPanel.classList.remove('is-foot');
+  if (back && had) (lastTrigger && lastTrigger.offsetParent ? lastTrigger : cBtns.find((b) => b.offsetParent) || cBtns[0])?.focus();
 };
 if (cPanel && cBtns.length) {
-  const openColors = () => {
+  const openColors = (trigger) => {
     closeSvc();
+    lastTrigger = trigger;
+    cPanel.classList.toggle('is-foot', !!trigger?.closest('.foot'));   // from the footer the panel is a fixed popover above the theme button
     cPanel.style.setProperty('--hdr', `${Math.round(siteHead.getBoundingClientRect().bottom)}px`);
     cPanel.hidden = false;
     for (const b of cBtns) b.setAttribute('aria-expanded', 'true');
     (cPanel.querySelector('input:checked') || cPanel.querySelector('input'))?.focus();
   };
-  for (const b of cBtns) b.addEventListener('click', () => (cPanel.hidden ? openColors() : closeColors()));
+  for (const b of cBtns) b.addEventListener('click', () => (cPanel.hidden ? openColors(b) : closeColors()));
   cPanel.querySelector('[data-colors-close]').addEventListener('click', () => closeColors());
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !cPanel.hidden) closeColors(); });
   document.addEventListener('click', (e) => { if (!cPanel.hidden && !cPanel.contains(e.target) && !e.target.closest('[data-colors-open]')) closeColors(false); });
@@ -90,7 +102,7 @@ if (dlg && openBtn && typeof dlg.showModal === 'function') {
   dlg.querySelector('[data-menu-close]').addEventListener('click', () => dlg.close());
   dlg.addEventListener('close', () => { openBtn.setAttribute('aria-expanded', 'false'); openBtn.focus(); });
   dlg.addEventListener('click', (e) => { if (e.target.closest('a')) dlg.close(); });
-  matchMedia('(min-width: 1100px)').addEventListener('change', (e) => { if (e.matches && dlg.open) dlg.close(); });
+  matchMedia('(min-width: 68.75em)').addEventListener('change', (e) => { if (e.matches && dlg.open) dlg.close(); });
 }
 
 // services disclosure

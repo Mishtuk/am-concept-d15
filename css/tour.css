@@ -16,7 +16,7 @@
 }
 .tour-legend {
   float: left; width: 100%; padding: 0; margin: 0 0 8px;
-  font-size: 0.875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  font: 500 var(--label, .8125rem)/1.3 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
 }
 .tour-legend + * { clear: both; }
 
@@ -28,7 +28,7 @@
 .tour-seg span {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 16px;
   border: 2px solid var(--field); background: var(--surface); color: var(--text);
-  font-weight: 700; font-size: 0.875rem; line-height: 1.15; text-align: center;
+  font-weight: 600; font-size: 0.875rem; line-height: 1.15; text-align: center;
 }
 .tour-seg:first-child span { border-radius: var(--radius) 0 0 var(--radius); }
 .tour-seg:last-child span { border-radius: 0 var(--radius) var(--radius) 0; }
@@ -40,7 +40,7 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 48px; min-width: 48px; padding: 0 16px; margin: 0;
   border: 2px solid var(--text); border-radius: var(--radius); background: var(--surface); color: var(--text);
-  font: inherit; font-weight: 700; font-size: 1rem; line-height: 1.1; cursor: pointer;
+  font: inherit; font-weight: 600; font-size: 1rem; line-height: 1.1; cursor: pointer;
 }
 .tour-btn:hover { background: color-mix(in srgb, var(--surface) 88%, var(--text)); }
 .tour-btn:active { transform: translateY(1px); }
@@ -71,7 +71,7 @@
   .tour-pad { right: 12px; bottom: 12px; }
 }
 .tour-hint { margin: 0; font-size: 0.875rem; line-height: 1.4; color: var(--muted); max-width: 70ch; }
-.tour-hint.is-flash { color: var(--text); font-weight: 700; }
+.tour-hint.is-flash { color: var(--text); font-weight: 600; }
 .tour-under { display: grid; gap: 8px; justify-items: start; }
 .tour-under:empty { display: none; }
 
@@ -85,12 +85,12 @@
 .tour-hot-dot {
   display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
   background: var(--accent); color: var(--accent-ink); border: 2px solid var(--surface);
-  font-size: 0.8rem; font-weight: 700;
+  font-size: 0.8rem; font-weight: 600;
 }
 .tour-hot-l {
   position: absolute; left: 44px; top: 50%; transform: translateY(-50%); white-space: nowrap;
   padding: 6px 10px; border-radius: var(--radius); background: var(--surface); color: var(--text); border: 1px solid var(--line);
-  font-size: 0.875rem; font-weight: 700; opacity: 0; pointer-events: none;
+  font-size: 0.875rem; font-weight: 600; opacity: 0; pointer-events: none;
 }
 .tour-hot:hover .tour-hot-l, .tour-hot:focus-visible .tour-hot-l, .tour-hot[aria-expanded="true"] .tour-hot-l { opacity: 1; }
 .tour-hot[aria-expanded="true"] .tour-hot-dot { border-color: var(--text); }
@@ -103,7 +103,7 @@
 }
 .tour-stage .tour-card { position: absolute; z-index: 3; left: 12px; bottom: 12px; width: min(360px, calc(100% - 24px)); }
 .tour-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-.tour-card-t { margin: 0 0 4px; font-weight: 700; font-size: 1rem; }
+.tour-card-t { margin: 0 0 4px; font-weight: 600; font-size: 1rem; }
 .tour-card-b { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--muted); }
 .tour-card-x { position: absolute; top: 0; right: 0; border-color: transparent; background: transparent; }
 .tour-card-a { margin-top: 12px; text-decoration: none; border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
@@ -127,13 +127,13 @@
 .tour-step-n {
   position: relative; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius);
   background: var(--bg, var(--surface)); border: 2px solid var(--field); color: var(--text);
-  font: 700 1.25rem/1 var(--font-display, inherit); font-variant-numeric: tabular-nums;
+  font: 600 1.25rem/1 var(--font-display, inherit); font-stretch: 80%; letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums;
 }
 .tour-step[data-done] .tour-step-n { border-color: var(--accent); color: var(--accent); }
 .tour-step input:checked ~ .tour-step-n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .tour-step input:focus-visible ~ .tour-step-n { outline: 3px solid var(--focus); outline-offset: 3px; }
 .tour-step-t { display: none; margin-top: 6px; font-size: 0.875rem; line-height: 1.25; color: var(--muted); }
-.tour-step input:checked ~ .tour-step-t { color: var(--text); font-weight: 700; }
+.tour-step input:checked ~ .tour-step-t { color: var(--text); font-weight: 600; }
 .tour-step:has(input:disabled) { opacity: .4; cursor: not-allowed; }
 .tour-step input:disabled { cursor: not-allowed; }
 @media (min-width: 640px) { .tour-step-t { display: block; } }
@@ -165,3 +165,153 @@
 .loadbar i { display: block; height: 100%; width: 0; background: var(--accent, #1e3a64); }
 .loadbar[hidden] { display: none; }
 
+
+/* ---------- refine-2 section 8 (3D): picker, as-built note, full-width tour page, project models ---------- */
+/* 8.3 building picker: 4 compact cells with an outline glyph; 2 x 2 under 640px, one joined row from 640px */
+.tour-buildings .tour-legend { font: 600 0.75rem/1.3 var(--font-mono, ui-monospace, "SFMono-Regular", Consolas, monospace); letter-spacing: 0.08em; }
+.tour-buildings .tour-segs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; width: 100%; }
+.tour-buildings .tour-seg { display: flex; flex: none; }
+.tour-buildings .tour-seg + .tour-seg { margin-left: 0; }
+.tour-buildings .tour-seg span {
+  width: 100%; gap: 0.375rem; min-height: 48px; padding: 0 0.75rem; border-radius: var(--radius);
+  font-size: 0.875rem; font-weight: 600; white-space: nowrap;
+}
+.tour-glyph { width: 16px; height: 16px; flex: none; }
+@media (min-width: 640px) {
+  .tour-buildings .tour-segs { display: inline-flex; width: auto; gap: 0; }
+  .tour-buildings .tour-seg + .tour-seg { margin-left: -2px; }
+  .tour-buildings .tour-seg span { width: auto; border-radius: 0; }
+  .tour-buildings .tour-seg:first-child span { border-radius: var(--radius) 0 0 var(--radius); }
+  .tour-buildings .tour-seg:last-child span { border-radius: 0 var(--radius) var(--radius) 0; }
+}
+
+/* 8.1 Ivyland HQ is shown as built: the stepper gives way to one line */
+.tour-asbuilt { margin: 0; padding: 12px 16px; background: var(--bg2, var(--surface)); border-left: 2px solid var(--accent); color: var(--text); max-width: 70ch; }
+.tour-panel[data-as-built] .numeral { display: none; }
+
+/* 8.4 tour page: the stage leaves the centred column (gutter only); Seven phases and Project models stay in .wrap */
+.tour-wide { width: 100%; padding-inline: var(--gutter); }
+@media (min-width: 700px) and (max-width: 1099px) {
+  .tour-page .tour-stage, .tour-page .tour-loading { aspect-ratio: 16 / 10; height: auto; }
+  .js .tour-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-5, 2.25rem); align-items: start; }
+  .tour-panel > * { grid-column: 1; }
+  .tour-panel > .fig { grid-column: 2; grid-row: 1 / span 9; margin-top: 0; }
+}
+@media (min-width: 1100px) {
+  .tour-layout.tour-wide { grid-template-columns: minmax(0, 1fr) clamp(20rem, 24vw, 27rem); gap: var(--s-4, 1.5rem); }
+  .tour-page .tour-stage, .tour-page .tour-loading { height: clamp(32rem, 100svh - 72px - 9rem, 56rem); }
+  .tour-layout.tour-wide .tour-panel { top: calc(72px + var(--s-3, 1rem)); }
+}
+
+/* 8.6 project models: per store type, one placeholder card per job (line drawing of the type + town); a card opens the type */
+.model-chip {
+  display: inline-block; margin-top: var(--s-3, 1rem); padding: 2px 8px; background: var(--surface); color: var(--text); border: 1px solid var(--line);
+  font: 600 0.75rem/1.6 var(--font-mono, ui-monospace, "SFMono-Regular", Consolas, monospace); letter-spacing: 0.04em; text-transform: uppercase;
+}
+.model-groups { display: grid; gap: var(--s-5, 2.25rem); margin-top: var(--s-4, 1.5rem); }
+.model-group h3 { margin: 0; }
+.model-meta { margin-left: var(--s-1, 0.5rem); color: var(--muted); font-size: 1rem; font-weight: 400; }
+.models-grid { display: grid; gap: var(--s-3, 1rem); grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--s-3, 1rem); }
+@media (min-width: 900px) { .models-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .models-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.model-card {
+  display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; overflow: hidden;
+}
+.model-card:hover { border-color: var(--accent); }
+.model-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.model-frame { display: block; aspect-ratio: 4 / 3; background: var(--bg2, var(--surface)); }
+.model-frame img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; }
+:root[data-theme="dark"] .model-frame img { filter: invert(1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .model-frame img { filter: invert(1); } }
+.model-town { display: block; padding: var(--s-2, 0.75rem); font-weight: 700; line-height: 1.3; }
+.model-act { margin-top: var(--s-3, 1rem); }
+
+.tour-panel [data-tp-kicker]:empty { display: none; }
+
+/* 8.2 Home poster before the model is up: the HQ still in the page's theme (no light frame in dark) */
+.stage-poster .poster-dark { display: none; }
+:root[data-theme="dark"] .stage-poster .poster-light { display: none; }
+:root[data-theme="dark"] .stage-poster .poster-dark { display: contents; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .stage-poster .poster-light { display: none; }
+  :root:not([data-theme="light"]) .stage-poster .poster-dark { display: contents; }
+}
+
+/* ---------- W6 review 1 ---------- */
+/* #2 the phase stepper is a band along the top edge of the stage (owner: "more on the model"); the hotspot card and the
+   walk pad keep the bottom edge. No glass blur (DESIGN 9): a 90% surface keeps the steps legible over the model. */
+.tour-band {
+  position: absolute; z-index: 5; top: 12px; left: calc(2 * var(--stage-shift-px, 0px) + 12px); right: 12px; padding: 4px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--line);
+}
+.tour-band[hidden] { display: none; }
+.tour-band .tour-rule { display: grid; grid-template-columns: repeat(7, minmax(48px, 1fr)); gap: 2px; }
+.tour-band .tour-step { min-height: 48px; padding: 2px 4px; justify-content: center; border-radius: var(--radius); }
+.tour-band .tour-step::before, .tour-band .tour-step::after { display: none; }
+.tour-band .tour-step-n { width: auto; max-width: none; height: auto; border: 0; background: none; font-size: 1.0625rem; }
+.tour-band .tour-step:hover { background: color-mix(in srgb, var(--surface) 82%, var(--text)); }
+.tour-band .tour-step:has(input:checked) { background: var(--accent); }
+.tour-band .tour-step:has(input:checked) .tour-step-n, .tour-band .tour-step:has(input:checked) .tour-step-t { color: var(--accent-ink); background: none; }
+/* two-colour inner ring: it shows on the selected (accent-filled) cell too, where a single --focus ring vanished (WCAG 2.4.7) */
+.tour-band .tour-step:has(input:focus-visible) { outline: 0; box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 5px var(--focus); }
+.tour-band .tour-step:has(input:checked:focus-visible) { box-shadow: inset 0 0 0 3px var(--accent-ink), inset 0 0 0 5px var(--accent); }
+.tour-band .tour-step input:focus-visible ~ .tour-step-n { outline: 0; }
+.tour-band .tour-step-t { display: none; }
+.tour-band-hq { margin: 4px 4px 2px; font-size: 0.8125rem; line-height: 1.3; color: var(--text); }
+.tour-stage { container-type: inline-size; }
+/* names join the numbers when the stage itself is wide enough (a small service-page stage keeps numbers only) */
+@container (min-width: 620px) {
+  .tour-band .tour-step { min-height: 56px; }
+  .tour-band .tour-step-t {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    margin-top: 2px; font-size: 0.8125rem; line-height: 1.2; color: var(--text);
+  }
+}
+@media (max-width: 699px) {
+  .tour-band { top: 0; left: 0; right: 0; padding: 2px; border-width: 0 0 1px; }
+  .tour-band .tour-rule { gap: 0; grid-template-columns: repeat(7, minmax(44px, 1fr)); }   /* 7 x 44 = 308 px: one row from a 312 px stage (360 phones) */
+}
+/* W1 review 3 A: a stage under 312 px (320 phones) cannot hold 7 cells of 44 px, so the band wraps to 4 + 3; every cell stays
+   at least 44 x 48 and nothing is clipped by the stage (the framing moves down with the taller band) */
+@container (max-width: 311px) {
+  .tour-band .tour-rule { grid-template-columns: repeat(4, minmax(44px, 1fr)); row-gap: 2px; }
+}
+/* no WebGL: the band leaves the hidden stage and sits above Previous / Next as a plain row */
+.tour-band.is-flat { position: static; padding: 0; background: none; border: 0; }
+.tour-phasebar .tour-band.is-flat .tour-step { border: 1px solid var(--line); }
+/* Home at 1100+: the band's top lines up with the headline panel's */
+@media (min-width: 1100px) { .stage-root .tour-band { top: var(--s-4, 1.5rem); } }
+/* Tour at 1100+: the tools move to the bottom-left so the band has the top; the hotspot card sits above them */
+@media (min-width: 1100px) {
+  .tour-tools { top: auto; bottom: 12px; left: 12px; }
+  .tour-stage .tour-card { bottom: 84px; }
+}
+
+/* #1 on-model label: "Phase N · name" under the band while a change builds */
+.tour-phase-flag {
+  position: absolute; z-index: 4; top: calc(var(--band-h, 0px) + 12px); left: calc(50% + var(--stage-shift-px, 0px));
+  transform: translateX(-50%); margin: 0; padding: 6px 12px; max-width: calc(100% - 24px);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--line); color: var(--text);
+  font-size: 0.875rem; font-weight: 600; line-height: 1.3; opacity: 0; transition: opacity 0.4s ease;
+}
+.tour-phase-flag.is-on { opacity: 1; transition-duration: 0.2s; }
+/* one face in the label (a mono number next to body text read as a double space) */
+@media (prefers-reduced-motion: reduce) { .tour-phase-flag { transition: none; } }
+
+/* #4 HQ on the Tour page: the panel offers the three store types */
+.tp-hq { margin-top: var(--s-4, 1.5rem); }
+.tp-hq .label { color: var(--muted); font-family: var(--font-mono, ui-monospace, "SFMono-Regular", Consolas, monospace); }
+.tp-hq-btns { display: grid; gap: var(--s-1, 0.5rem); margin-top: var(--s-1, 0.5rem); }
+.tp-hq-btns .btn { width: 100%; }
+
+/* #5 project cards go horizontal on phones: drawing left (40%), town right */
+@media (max-width: 639px) {
+  .models-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-1, 0.5rem); }
+  .model-card { flex-direction: row; align-items: center; min-height: 96px; }
+  .model-frame { flex: 0 0 40%; align-self: stretch; }
+}
+
+/* #12 */
+[data-tp-text], [data-pp-text], .tour-desc { text-wrap: pretty; }
