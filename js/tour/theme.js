@@ -61,6 +61,8 @@ export function readPalette() {
     // HQ walls and roof in the real building's colours (owner r3: from public map views), pulled toward the theme
     clad: mix(base.wall, new THREE.Color('#3556a0'), dark ? 0.6 : 0.85),     // blue metal-panel warehouse walls
     stucco: mix(base.wall, new THREE.Color('#d4c09e'), dark ? 0.6 : 0.75),   // tan office front
+    lawn: dark ? mix(base.ground, new THREE.Color('#2f4a2c'), 0.6) : mix(base.ground, new THREE.Color('#93b07a'), 0.72),   // HQ grass: muted green
+    navy: mix(base.wall, new THREE.Color('#1d3566'), dark ? 0.55 : 0.92),   // HQ monument sign frame
     stone: mix(base.wall, new THREE.Color('#9c988f'), dark ? 0.5 : 0.75),   // grey fieldstone wainscot on the blue gable building
     tar: dark ? mix(base.ground, base.wall, 0.28) : mix(base.steel, base.ground, 0.12),   // dark flat membrane roof
     duct: mix(base.steel, base.wall, 0.5),

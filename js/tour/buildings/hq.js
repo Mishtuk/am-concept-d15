@@ -60,24 +60,34 @@ function on(dir, wall, u, off) {
   return [wall - off, u, Math.PI / 2];
 }
 
-// One shared logo texture (top half: the NMBOC logo for the sign; bottom half: the wordmark for the trucks), drawn from
-// the site's own SVGs at 2048 px so it stays sharp at the tour's closest zoom.
+// One shared texture, four 1024 x 512 cells top to bottom: 0 the NMBOC logo (rear wall sign), 1 the wordmark (truck
+// boxes), 2 the corner monument's cream face (logo and street address), 3 the flag. Logos are drawn from the site's own
+// SVGs at cell size, so they stay sharp at the tour's closest zoom; one texture and one draw call for all of them.
 let logoTex = null;
 function logoTexture() {
   if (logoTex) return logoTex;
   const c = document.createElement('canvas');
-  c.width = c.height = 2048;
+  c.width = 1024; c.height = 2048;
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, 2048, 2048);
+  ctx.fillRect(0, 0, 1024, 1536);
+  ctx.fillStyle = '#efe6cf';   // monument: cream panel
+  ctx.fillRect(0, 1024, 1024, 512);
+  ctx.fillStyle = '#1d3566';
+  ctx.font = 'bold 72px Arial, Helvetica, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('1044 Pulinski Rd', 512, 1024 + 478);
+  for (let i = 0; i < 13; i++) { ctx.fillStyle = i % 2 ? '#ffffff' : '#b5333a'; ctx.fillRect(0, 1536 + (i * 512) / 13, 1024, 512 / 13 + 1); }   // flag
+  ctx.fillStyle = '#2b3a6b';
+  ctx.fillRect(0, 1536, 410, (512 * 7) / 13);
   logoTex = new THREE.CanvasTexture(c);
   logoTex.colorSpace = THREE.SRGBColorSpace;
   logoTex.anisotropy = 8;
-  ['nmboc-logo-blue', 'nmboc-wordmark-blue'].forEach((n, i) => {
+  for (const [n, x, y, w, h] of [['nmboc-logo-blue', 87, 22, 850, 467], ['nmboc-wordmark-blue', 87, 534, 850, 467], ['nmboc-logo-blue', 172, 1024 + 8, 680, 373]]) {
     const img = new Image();
-    img.onload = () => { ctx.drawImage(img, 174, i * 1024 + 45, 1700, 934); logoTex.needsUpdate = true; };
+    img.onload = () => { ctx.drawImage(img, x, y, w, h); logoTex.needsUpdate = true; };
     img.src = `/am-concept-d15/media/brand/${n}.svg`;
-  });
+  }
   return logoTex;
 }
 
@@ -85,15 +95,15 @@ export function build(b) {
   const p = 0;   // shown in every phase (as built)
   const r = rng(11);
   const decals = [];   // logo planes: one merged mesh, added after finish()
-  const decal = (w, h, x, y, z, ry, half) => {   // plane facing +z before ry; half 1 = logo, 0 = wordmark
+  const decal = (w, h, x, y, z, ry, cell) => {   // plane facing +z before ry; cell 0 logo, 1 wordmark, 2 monument, 3 flag
     const g = new THREE.PlaneGeometry(w, h);
     const uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setY(i, half * 0.5 + uv.getY(i) * 0.5);
+    for (let i = 0; i < uv.count; i++) uv.setY(i, (3 - cell + uv.getY(i)) / 4);
     decals.push(g.rotateY(ry).translate(x, y, z));
   };
 
   // display board: a lawn plinth with drawn edges, like an architect's massing model
-  b.box({ p, m: 'ground', s: false, a: 'fade' }, 146, 0.3, 140, 11, -0.3, 0);
+  b.box({ p, m: 'lawn', s: false, a: 'fade' }, 146, 0.3, 140, 11, -0.3, 0);   // grass; paving sits on it
 
   // ===== main building =====
   const H = 6.8;
@@ -148,7 +158,7 @@ export function build(b) {
   for (const u of [32.1, -32.9]) b.box(door, 3.6, 4.3, 0.16, u, 0, bz0 - 0.08);
   for (const u of [24.8, 2.2, -13.1, -30.7]) spout('N', bz0, u);
   b.box({ p, m: 'wall' }, 4.4, 2.4, 0.1, -5.1, 4.1, bz0 - 0.05);
-  decal(4, 2, -5.1, 5.3, bz0 - 0.11, Math.PI, 1);
+  decal(4, 2, -5.1, 5.3, bz0 - 0.11, Math.PI, 0);
 
   // rooftop units where the aerial shows them
   for (const [x, z] of [[-30, -18], [-12, -15], [-3, -14], [5, -14], [14, -14], [19, -16], [-22, -7], [-26, -8], [-9, -8], [-1, -8],
@@ -209,7 +219,7 @@ export function build(b) {
   slab('asphalt', -62, RZ0, RX1, RZ1);
   slab('asphalt', RX0, -70, RX1, RZ0);
   slab('asphalt', RX0 - CR, RZ0 - CR, RX0, RZ0);
-  b.push({ p, m: 'ground', s: false, a: 'fade' }, new THREE.CylinderGeometry(CR, CR, 0.06, 18, 1, false, 0, Math.PI / 2).deleteAttribute('uv').translate(RX0 - CR, 0.03, RZ0 - CR));
+  b.push({ p, m: 'lawn', s: false, a: 'fade' }, new THREE.CylinderGeometry(CR, CR, 0.06, 18, 1, false, 0, Math.PI / 2).deleteAttribute('uv').translate(RX0 - CR, 0.03, RZ0 - CR));
   // visitor lot: angled stalls either side of a one-way aisle (in from the east street, out by the west drive)
   const L0 = -41.3, L1 = 47.6, NZ = 26, AZ0 = 32, AZ1 = 37.5, SZ = 43.5;
   slab('asphalt', L0, NZ, L1, SZ);
@@ -296,7 +306,7 @@ export function build(b) {
     b.box({ p, m: box, a: 'drop' }, 2.4, 2.6, 5, x + s * 1, 0.9, z + c * 1, ry);
     b.box({ p, m: 'wall', a: 'drop' }, 2.2, 2.1, 1.9, x - s * 2.6, 0.5, z - c * 2.6, ry);
     b.box({ p, m: 'glass', e: false, a: 'drop' }, 2.1, 0.8, 0.9, x - s * 3.1, 1.6, z - c * 3.1, ry);
-    for (const sd of [-1, 1]) decal(3.6, 1.8, x + s * 1 + c * sd * 1.22, 2.3, z + c * 1 - s * sd * 1.22, ry + sd * Math.PI / 2, 0);
+    for (const sd of [-1, 1]) decal(3.6, 1.8, x + s * 1 + c * sd * 1.22, 2.3, z + c * 1 - s * sd * 1.22, ry + sd * Math.PI / 2, 1);
   };
   const van = (x, z, ry) => {
     const c = Math.cos(ry), s = Math.sin(ry);
@@ -338,6 +348,22 @@ export function build(b) {
   };
   [-30, -18, -6, 8, 20, 32, 44, 56].forEach((x, i) => young(x, i % 2 ? 52 : 48.5));
   for (const z of [-19, -10, -1, 8, 17]) young(65, z);
+  young(56.5, 41); young(61, 47.5);
+
+  // corner monument sign on the lawn by the entry drive (owner photo 112834): cream face, dark blue frame and posts
+  const navy = { p, m: 'navy' };
+  const MX = 63.5, MZ = 40.5;
+  for (const dx of [-1.35, 1.35]) b.box(navy, 0.16, 1.9, 0.16, MX + dx, 0, MZ);
+  b.box(navy, 2.7, 1.38, 0.12, MX, 0.46, MZ);
+  for (const sd of [1, -1]) decal(2.5, 1.25, MX, 1.15, MZ + sd * 0.065, sd > 0 ? 0 : Math.PI, 2);
+  for (const z of [38.6, 40.2, 41.8, 43.4]) b.cyl(post, 0.04, 1.2, 67.6, 0, z, 'y', 5);   // a short line of fence posts by the road
+
+  // flagpole on the lawn by the west (left) arched entry, a plain flag on it
+  const FX = -32.5, FZ2 = 22.5, FH = 9;
+  b.cyl({ p, m: 'concrete', e: false }, 0.45, 0.25, FX, 0, FZ2, 'y', 10);
+  b.cyl({ p, m: 'wall', e: false }, 0.09, FH, FX, 0, FZ2, 'y', 8, 0.05);
+  b.cyl({ p, m: 'wall', e: false }, 0.13, 0.22, FX, FH, FZ2, 'y', 8);   // finial
+  for (const sd of [1, -1]) decal(2.3, 1.2, FX - 1.25, FH - 0.75, FZ2 + sd * 0.01, sd > 0 ? 0 : Math.PI, 3);
   for (const [x, z, h] of [[-55, -30, 9], [-57, -22, 11], [-54, -14, 8], [-58, -6, 10], [-55, 2, 9], [-57, 10, 11], [-54, 18, 8]]) b.tree({ p, a: 'drop' }, x, z, h);
 
   b.contact(p, (bx0 + bx1) / 2, (bz0 + bz1) / 2, bx1 - bx0, bz1 - bz0, 0, 3).contact(p, (px0 + px1) / 2, (bz1 + pz1) / 2, px1 - px0, pz1 - bz1, 0, 2)

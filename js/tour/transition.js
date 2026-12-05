@@ -12,7 +12,7 @@ export const MAX_PHASE = 1.6;   // s, the whole staged entry at most
 export const SWAP_LEAD = 0.05;  // s before the new building starts rising: it crossfades with the old one, so the frame never empties (owner 2026-12-04: no exposure dip)
 export const SWAP_STEP = 0.04;
 
-const RANK = { ground: 0, earth: 0, asphalt: 0, concrete: 0, stripe: 0, floor: 0, steel: 1, line: 1, wall: 2, ghost: 2, wood: 2, tree: 2, foliage: 2,
+const RANK = { ground: 0, lawn: 0, earth: 0, asphalt: 0, concrete: 0, stripe: 0, floor: 0, steel: 1, line: 1, wall: 2, ghost: 2, wood: 2, tree: 2, foliage: 2,
   roof: 3, duct: 3, accent: 3, glass: 4, ghostGlass: 4, light: 5 };
 export const rank = (mat) => RANK[mat] ?? 5;
 
