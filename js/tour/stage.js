@@ -7,7 +7,8 @@ import * as anchor from './buildings/anchor.js';
 import * as inline from './buildings/inline.js';
 import * as pad from './buildings/pad.js';
 import * as hq from './buildings/hq.js';
-import { easeInOut, shownIn, enterDelay, stepToward, pose, stagger, glowAt, ENTER, GLOW_PEAK, GLOW_RISE, GLOW_DUR, RETURN_WAIT, RETURN_DUR, lerpAngle } from './transition.js';
+import { easeInOut, shownIn, enterDelay, stepToward, pose, stagger, glowAt, ENTER, GLOW_PEAK, GLOW_RISE, GLOW_DUR, RETURN_WAIT, RETURN_DUR, lerpAngle,
+  groupT, groupHL, cameraAt, camPos, lightAt, smooth } from './transition.js';
 
 export const BUILDINGS = { A: anchor, B: inline, C: pad, D: hq };
 
@@ -52,8 +53,28 @@ function bakeContact([x0, x1, z0, z1], pads) {
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
+// Inverse of three's Neutral tone mapping (exposure 1), so an emissive surface renders exactly as a CSS colour: the hero's
+// "paper" matches the page behind the blueprint drawing. Fixed-point iteration converges in a few steps for these tones.
+function neutral([r, g, b]) {
+  const x = Math.min(r, g, b), off = x < 0.08 ? x - 6.25 * x * x : 0.04;
+  let c = [r - off, g - off, b - off];
+  const peak = Math.max(...c), S = 0.76;
+  if (peak < S) return c;
+  const d = 1 - S, np = 1 - (d * d) / (peak + d - S);
+  c = c.map((v) => (v * np) / peak);
+  const k = 1 - 1 / (0.15 * (peak - np) + 1);
+  return c.map((v) => v + (np - v) * k);
+}
+function unToneMap(col) {
+  const t = [col.r, col.g, col.b];
+  let c = [...t];
+  for (let i = 0; i < 40; i++) { const o = neutral(c); c = c.map((v, j) => Math.max(0, v + (t[j] - o[j]))); }
+  return new THREE.Color(c[0], c[1], c[2]);
+}
+const PROG_GHOST = { day: 0.12, draw: 0.9 };   // hero: line strength of the finished-store drawing (drawing -> ghost)
+
 export class Stage {
-  constructor(canvas, { reduced = false, compact = false, shift, onFrame, onFail } = {}) {
+  constructor(canvas, { reduced = false, compact = false, shift, onFrame, onFail, antialias = true } = {}) {
     this.canvas = canvas;
     this.shift = shift;   // () => share of the width to move the model right (a page panel covers the left)
     this.reduced = reduced;
@@ -78,7 +99,7 @@ export class Stage {
     this.pad = new Set();
     this.look = { yaw: 0, pitch: -0.04 };
 
-    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance' }));
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 820 ? 1.5 : 2));   // DESIGN 6: low pixel ratio on phones
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.NeutralToneMapping;
@@ -324,8 +345,10 @@ export class Stage {
     const m = g.material;
     let r = 0, gg = 0, bb = 0;
     const add = (c, i) => { r += c.r * i; gg += c.g * i; bb += c.b * i; };
-    if (g.mat === 'light') add(p.warm, 0.9 * easeInOut(this.litK));
-    if (g.mat === 'glass' && p.dark) add(p.accent, 0.35);   // dusk (dark theme): lit windows in the accent; daylight: none
+    const warm = this.prog && this.warmIn ? this.warmIn : p.warm;   // Home hero: warm interior light at golden and blue hour
+    if (g.mat === 'light') add(warm, (this.prog ? 1.3 : 0.9) * easeInOut(this.litK));
+    if (g.mat === 'glass' && p.dark && !this.prog) add(p.accent, 0.35);   // dusk (dark theme): lit windows in the accent; daylight: none
+    if (g.mat === 'glass' && this.prog && (g.from === 5 || g.from === 7)) add(warm, (p.dark ? 0.15 : 0) + 0.9 * this.litK);   // storefront and van lit from inside
     if (g.glowS != null && p.dark) add(p.accent, glowAt(g.glowS, GLOW_PEAK.dark));
     m.emissive.setRGB(r, gg, bb);
     m.emissiveIntensity = 1;
@@ -371,6 +394,109 @@ export class Stage {
     return busy;
   }
 
+  // ---------- build-as-you-scroll (Home hero, hero-r3): one number drives the pieces, the camera and the light ----------
+  /** Page-driven mode on the Anchor store: no orbit, no timed transitions. k scales the camera distances. */
+  enableProgress({ k = 1 } = {}) {
+    if (this.prog) return;
+    if (!this.cur || this.cur.id !== 'A') this.setBuilding('A', 6, true);
+    this.prog = { k, phi: 0, light: 0, last: null };
+    this.anim = false; this.tween = null;
+    this.cancelReturn();
+    this.setAutoRotate(false);
+    this.controls.enabled = false;
+    const cur = this.cur;
+    for (const g of cur.groups) {
+      g.glowArm = false; g.glowS = null; g.delay = 0;
+      if (g.lines && g.from > 0 && shownIn(g, 6, 'orbit')) {   // the finished store as a drawing: each group's own edges, a second material
+        g.ghost = new THREE.LineSegments(g.lines.geometry, new THREE.LineBasicMaterial({ transparent: true, depthWrite: false }));
+        g.ghost.renderOrder = 2;
+        cur.root.add(g.ghost);
+      }
+    }
+    this.grid = new THREE.GridHelper(240, 48);   // 5 m drawing grid
+    this.grid.material.vertexColors = false;
+    this.grid.material.transparent = true;
+    this.grid.material.depthWrite = false;
+    this.grid.position.set(0, 0.03, -10);
+    this.scene.add(this.grid);
+    this.rings = [];   // phase 7: steady accent rings on what we look after (no pulse, no blink)
+    const ringGeo = new THREE.RingGeometry(1.45, 1.95, 48);
+    this.ringMat = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    for (const id of ['rtu', 'lighting', 'plumbing', 'storefront']) {
+      const a = cur.anchors[id];
+      if (!a) continue;
+      const m = new THREE.Mesh(ringGeo, this.ringMat);
+      m.position.copy(a);
+      m.renderOrder = 3;
+      m.visible = false;
+      this.scene.add(m);
+      this.rings.push(m);
+    }
+    this.applyPalette(this.palette);
+  }
+
+  /** phi 0..7 (geometry and camera); light: the separately damped value the sky and sun follow (flash safety). */
+  setProgress(phi, { light = phi, cam = true } = {}) {
+    const P = this.prog, pal = this.palette;
+    if (!P || !this.cur || !pal) return;
+    const key = `${phi.toFixed(4)}|${light.toFixed(4)}|${cam}`;
+    if (key === P.last) return;
+    P.last = key; P.phi = phi; P.light = light;
+    const L = lightAt(light), draw = L.draw;
+    this.litK = L.lit;
+    const ph = clamp(Math.floor(phi + 0.3), 1, 7);   // baked contact shadows of what stands: they switch once the walls are up
+    if (ph !== this.phase) { this.phase = ph; this.updateContact(); }
+    const gb = PROG_GHOST.day + (PROG_GHOST.draw - PROG_GHOST.day) * (1 - smooth((phi - 0.2) / 0.8));
+    const base = pal.dark ? 0.4 : 0.5;
+    for (const g of this.cur.groups) {
+      const t = groupT(g, phi);
+      g.t = g.target = t;
+      g.dir = g.to < 7 && phi > g.to + 0.2 ? -1 : 1;
+      g.hl = g.hlTarget = groupHL(g, phi);
+      this.applyGroup(g);
+      if (draw > 0) {   // drawing: every surface is the paper (exact page colour), edges stronger, light flat
+        g.material.color.multiplyScalar(1 - draw);
+        g.material.emissive.lerp(this.paperIn, draw);
+        if (g.lines) g.lines.material.opacity = (base + (0.85 - base) * draw) * pose(g.anim, t, g.dir).opacity;
+      }
+      if (g.ghost) {
+        const o = gb * (1 - t);
+        g.ghost.material.opacity = o;
+        g.ghost.visible = o > 0.004;
+      }
+    }
+    this.groundMat.color.copy(pal.ground).multiplyScalar(1 - draw);
+    this.groundMat.emissive.copy(this.paperIn).multiplyScalar(draw);
+    this.applyContact();
+    this.contactMat.opacity *= 1 - draw;
+    this.grid.material.opacity = (pal.dark ? 0.16 : 0.12) * draw;
+    this.grid.visible = draw > 0.004;
+    const bg = this.scene.background;
+    bg.copy(pal.sky).lerp(pal.skyGold, L.skyGold).lerp(pal.skyDusk, L.skyDusk);
+    this.scene.fog.color.copy(bg);
+    if (this.envTex) this.scene.environmentIntensity = 0.35 * (1 - draw) * (1 - 0.5 * L.dusk);
+    this.hemi.intensity = (pal.dark ? 1.2 : 1.8) * (1 - 0.5 * L.dusk);
+    this.amb.intensity = (pal.dark ? 0.25 : 0.35) * (1 - 0.5 * L.dusk);
+    const s = this.sun, el = (L.sunEl * Math.PI) / 180, cf = this.cur.config, sd = cf.shadow.r * 2;
+    s.color.setHex(pal.dark ? SUN_DUSK : SUN_DAY).lerp(pal.sunGold, L.gold).lerp(this.sunDusk, L.dusk * 0.6);
+    s.intensity = (pal.dark ? 0.9 : 2.6) * L.sunK;
+    s.position.set(cf.shadow.cx + Math.sin(SUN_AZ) * Math.cos(el) * sd, Math.sin(el) * sd, cf.shadow.cz - Math.cos(SUN_AZ) * Math.cos(el) * sd);
+    const rk = smooth((phi - 6.5) / 0.3);
+    if (cam) {
+      const c = cameraAt(phi), p = camPos(c, P.k);
+      this.camera.position.set(p[0], p[1], p[2]);
+      this.camera.lookAt(c.tgt[0], c.tgt[1], c.tgt[2]);
+      if (this.camera.fov !== 36) { this.camera.fov = 36; this.camera.updateProjectionMatrix(); }
+    }
+    for (const m of this.rings) {
+      m.visible = rk > 0.01;
+      m.scale.setScalar(0.4 + 0.6 * rk);
+    }
+    this.ringMat.opacity = rk;
+    this.shadowWant = true;
+    this.dirty = true;
+  }
+
   // ---------- theme ----------
   applyPalette(p) {
     if (!p) return;
@@ -390,6 +516,16 @@ export class Stage {
       this.applyGroup(g);
     }
     this.applyLit();
+    if (this.prog) {
+      this.paperIn = unToneMap(p.sky);
+      this.sunDusk = new THREE.Color(SUN_DUSK);
+      this.warmIn = p.sunGold.clone().lerp(new THREE.Color(1, 1, 1), 0.3);
+      this.grid.material.color.copy(p.line);
+      this.ringMat.color.copy(p.accent);
+      for (const g of this.cur.groups) if (g.ghost) g.ghost.material.color.copy(p.line);
+      this.prog.last = null;
+      this.setProgress(this.prog.phi, { light: this.prog.light, cam: !this.controls.enabled });
+    }
     this.dirty = true;
     this.kick();
   }
@@ -756,7 +892,13 @@ export class Stage {
     this.kick();
   }
 
-  render() {
+  /** still: the page has stopped moving the hero, so the shadow map catches up now (else at most every 150 ms). */
+  render(still = false) {
+    if (this.prog) {
+      const now = performance.now();
+      if (this.shadowWant && (still || !(now - (this.shadowAt || 0) < 150))) { this.shadowWant = false; this.shadowDirty = true; this.shadowAt = now; }
+      for (const m of this.rings) m.quaternion.copy(this.camera.quaternion);
+    }
     if (this.shadowDirty) { this.renderer.shadowMap.needsUpdate = true; this.shadowDirty = false; }
     this.renderer.render(this.scene, this.camera);
     this.dirty = false;

@@ -1,0 +1,57 @@
+/* layout.css (round 3, audit B1): one 12-column grid and four patterns, used on purpose.
+   P1 .rail        heading + lede + link sticky in cols 1-4, content in cols 5-12
+   P2 .offset      photo cols 1-7 bleeding to the viewport edge, text cols 9-12 (.offset--r mirrors it)
+   P3 photo band   .photo-band + .panel (site.css), reused as is
+   P4 .split-head  h2 in cols 1-6, lede in cols 7-12 on a shared baseline
+   Under 820px everything is one column; 820-1099 the rail is 4 + 8 of 12. Tokens only, no colour literals. */
+:root { --bleed: max(var(--gutter), calc((100vw - var(--max)) / 2)); --hdr-h: 72px; }
+
+.g12 { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+.g12 > * { min-width: 0; }
+@media (min-width: 820px) { .g12 { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-4); } }
+
+/* P1 rail */
+.rail-head > h2 + .sec-lede, .rail-head > h2 + p { margin-top: var(--s-2); }
+.rail-head > .arrow-link, .rail-head > .rail-link { margin-top: var(--s-2); }
+@media (min-width: 820px) {
+  .rail > .rail-head { grid-column: 1 / span 4; }
+  .rail > .rail-body { grid-column: 5 / -1; }
+  .rail > .rail-head.is-sticky, .rail-head.sticky { position: sticky; top: calc(var(--hdr-h) + var(--s-4)); align-self: start; }
+}
+@media (max-height: 34em) { .rail > .rail-head.is-sticky, .rail-head.sticky { position: static; } }
+
+/* P2 offset pair: the photo bleeds to the viewport edge */
+.offset { align-items: center; }
+.offset > .offset-fig { margin-inline: calc(-1 * var(--gutter)); }
+.offset > .offset-fig .frame::before { display: none; }
+@media (min-width: 820px) {
+  .offset > .offset-fig { grid-column: 1 / span 7; grid-row: 1; margin-left: calc(-1 * var(--bleed)); margin-right: 0; }
+  .offset > .offset-text { grid-column: 9 / -1; grid-row: 1; }
+  .offset--r > .offset-fig { grid-column: 6 / -1; margin-left: 0; margin-right: calc(-1 * var(--bleed)); }
+  .offset--r > .offset-text { grid-column: 1 / span 4; }
+}
+@media (min-width: 820px) and (max-width: 1099px) {
+  .offset > .offset-fig { grid-column: 1 / span 6; }
+  .offset > .offset-text { grid-column: 7 / -1; }
+  .offset--r > .offset-fig { grid-column: 7 / -1; }
+  .offset--r > .offset-text { grid-column: 1 / span 5; }
+}
+
+/* wide text variant: text cols 1-7, photo cols 8-12 bleeding right (About, Careers heads) */
+@media (min-width: 1100px) { .offset--r.offset--wide > .offset-text { grid-column: 1 / span 7; } .offset--r.offset--wide > .offset-fig { grid-column: 8 / -1; } }
+
+/* P4 split header */
+@media (min-width: 820px) {
+  .split-head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-4); align-items: end; }
+  .split-head > h2 { grid-column: 1 / span 6; }
+  .split-head > .split-main { grid-column: 1 / span 6; }
+  .split-head > .sec-lede, .split-head > .split-side { grid-column: 7 / -1; margin-top: 0; justify-self: start; }
+  .split-head > fieldset.split-side { justify-self: end; margin: 0; }
+}
+.split-head + * { margin-top: var(--s-4); }
+
+/* the dimension-line mark sits on rail headings only: at most four per page (audit N2) */
+main .rail-head > h2::before { content: ""; display: block; width: 4.5rem; height: 12px; margin-bottom: var(--s-1); border-inline: 2px solid var(--signal, var(--accent)); background: linear-gradient(var(--signal, var(--accent)), var(--signal, var(--accent))) center/100% 2px no-repeat; }
+
+/* full-bleed figure helper (tour stage, careers band) */
+.bleed { width: 100vw; margin-left: calc(50% - 50vw); }

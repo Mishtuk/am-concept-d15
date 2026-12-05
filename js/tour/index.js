@@ -1,7 +1,7 @@
 // NMBOC concept site: 3D build-phase tour.
 //   const tour = await mountTour(el, { building:'A', phase:1, view:'orbit', compact:false, hash:true })
 // Words live in /data/tour.json; colours come from CSS custom properties (see theme.js).
-import { renderUI, icon } from './ui.js';
+import { renderUI, icon, esc } from './ui.js';
 import { readPalette, watchTheme } from './theme.js';
 import { Hotspots } from './hotspots.js';
 import { phaseFromHash } from '../home-core.js';
@@ -248,7 +248,7 @@ export async function mountTour(rootEl, opts = {}) {
 
   // ---------- Play all phases: user-started, Stop, any other input stops it ----------
   let playT = 0;
-  const playLabel = (on) => { ui.play.innerHTML = `${icon(on ? 'close' : 'play')}<span>${on ? t.stop : t.playAll}</span>`; ui.play.setAttribute('aria-pressed', String(on)); };
+  const playLabel = (on) => { ui.play.innerHTML = `${icon(on ? 'close' : 'play')}<span>${esc(on ? t.stop : t.playAll)}</span>`; ui.play.setAttribute('aria-pressed', String(on)); };
   const say = () => { ui.live.textContent = t.playing.replace('{n}', state.phase); };
   function stopPlay(msg) {
     if (!playT) return;
@@ -323,7 +323,7 @@ export async function mountTour(rootEl, opts = {}) {
         stage.paused = p;
         stage.setAutoRotate(stage.autoRotate);
         ui.pause.setAttribute('aria-pressed', String(p));
-        ui.pause.innerHTML = `${icon(p ? 'play' : 'pause')}<span>${p ? t.play : t.pause}</span>`;
+        ui.pause.innerHTML = `${icon(p ? 'play' : 'pause')}<span>${esc(p ? t.play : t.pause)}</span>`;
         stage.kick();
       };
       const showPause = () => { ui.pause.hidden = !(stage.autoRotate && !rm.matches); };

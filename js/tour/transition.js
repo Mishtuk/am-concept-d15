@@ -86,3 +86,96 @@ export function lerpAngle(a, b, k) {
   else if (d < -Math.PI) d += 2 * Math.PI;
   return a + d * k;
 }
+
+// ---------- Build-as-you-scroll (Home hero, docs/design/hero-r3.md sections 4-6 and 11) ----------
+// phi 0..7 = phase position: phi = k when card k is centred (phase k complete and still). Pure, so Node tests cover them.
+export const smooth = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
+
+/** Solid share of a group at phase position phi: rises over the last three quarters before its phase (lower ranks first),
+ *  sinks out as the next phase starts. Context (from 0) is always 1; walk-only pieces never show on the hero. */
+export function groupT(g, phi) {
+  if (g.view === 'walk') return 0;
+  if (g.from === 0) return 1;
+  let t = smooth((phi - (g.from - 0.75 + 0.08 * rank(g.mat))) / 0.3);
+  if (g.to < 7) t *= 1 - smooth((phi - (g.to + 0.25)) / 0.15);
+  return t;
+}
+
+/** Accent tint of a group's own phase: up while it is built, gone by the middle of the next step (phases 1-5 only). */
+export function groupHL(g, phi) {
+  if (!(g.from >= 1 && g.from <= 5) || g.view === 'walk') return 0;
+  return smooth((phi - (g.from - 0.75)) / 0.4) * (1 - smooth((phi - (g.from + 0.3)) / 0.5));
+}
+
+// Camera keys per phase: azimuth from the storefront (+z) toward +x, elevation, distance (m), target. Section 6 table.
+export const CAM_KEYS = [
+  { az: 30, el: 55, dist: 135, tgt: [0, 0, -20] },
+  { az: 34, el: 40, dist: 125, tgt: [0, 0, -20] },
+  { az: 38, el: 26, dist: 112, tgt: [0, 3, -18] },
+  { az: 28, el: 44, dist: 100, tgt: [0, 6, -26] },
+  { az: 20, el: 28, dist: 108, tgt: [0, 3, -16] },
+  { az: 8, el: 12, dist: 72, tgt: [0, 3.5, -2] },
+  { az: -14, el: 18, dist: 125, tgt: [0, 2, 4] },
+  { az: -28, el: 24, dist: 105, tgt: [8, 2, 0] },
+];
+
+/** Monotone cubic (Fritsch-Carlson) through ys at x = 0, 1, 2 ...: no overshoot between keys. */
+export function monotone(ys) {
+  const n = ys.length;
+  const d = ys.slice(1).map((y, i) => y - ys[i]);
+  const m = ys.map((_, i) => (i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2));
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; }
+    const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+    if (s > 9) { const k = 3 / Math.sqrt(s); m[i] = k * a * d[i]; m[i + 1] = k * b * d[i]; }
+  }
+  return (x) => {
+    x = Math.min(n - 1, Math.max(0, x));
+    const i = Math.min(n - 2, Math.floor(x)), t = x - i, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * m[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * m[i + 1];
+  };
+}
+const camCh = ['az', 'el', 'dist'].map((k) => monotone(CAM_KEYS.map((c) => c[k])));
+const tgtCh = [0, 1, 2].map((j) => monotone(CAM_KEYS.map((c) => c.tgt[j])));
+
+/** Camera at phi: { az, el (degrees), dist (m), tgt [x,y,z] }. */
+export function cameraAt(phi) {
+  const [az, el, dist] = camCh.map((f) => f(phi));
+  return { az, el, dist, tgt: tgtCh.map((f) => f(phi)) };
+}
+
+/** Spherical camera -> position [x,y,z] (azimuth from +z toward +x); k scales the distance. */
+export function camPos({ az, el, dist, tgt }, k = 1) {
+  const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180, r = dist * k;
+  return [tgt[0] + r * Math.cos(e) * Math.sin(a), tgt[1] + r * Math.sin(e), tgt[2] + r * Math.cos(e) * Math.cos(a)];
+}
+
+/** Light at phi (section 11): drawing, site daylight, golden hour, blue hour. Every value is a slow function of phi. */
+export function lightAt(phi) {
+  const draw = 1 - smooth((phi - 0.3) / 0.55);   // flat drawing light until about 0.3, daylight by 0.85
+  const gold = smooth((phi - 5.5) / 0.8);
+  const dusk = smooth((phi - 6.3) / 0.7);
+  return {
+    draw, gold, dusk,
+    skyGold: 0.15 * gold * (1 - dusk), skyDusk: 0.45 * dusk,
+    sunEl: 52 - 36 * gold - 10 * dusk,                    // degrees
+    sunK: (1 - draw) * (1 - 0.15 * gold - 0.5 * dusk),   // share of the theme's day intensity (2.6, 2.2 at gold, 0.9 at dusk)
+    lit: gold,                                           // interior and lot lights
+  };
+}
+
+/** One damped step of the scroll position (0.12 s time constant, at most 3 phases a second). */
+export const DAMP_TAU = 0.12, MAX_RATE = 3;
+export function dampPhi(cur, target, dt) {
+  const next = cur + (target - cur) * (1 - Math.exp(-dt / DAMP_TAU));
+  const lim = MAX_RATE * dt;
+  return cur + Math.max(-lim, Math.min(lim, next - cur));
+}
+
+/** Current phase (0-7) with hysteresis: it changes only 0.05 past the half-way point, so a reader resting there sees no flicker. */
+export function phaseAt(prev, phi, h = 0.05) {
+  const r = Math.round(phi);
+  if (r === prev) return prev;
+  if (Math.abs(r - prev) > 1) return r;
+  return Math.abs(phi - (prev + (r - prev) * 0.5)) >= h ? r : prev;
+}

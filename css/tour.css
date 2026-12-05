@@ -16,7 +16,7 @@
 }
 .tour-legend {
   float: left; width: 100%; padding: 0; margin: 0 0 8px;
-  font: 500 var(--label, .8125rem)/1.3 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
+  font: 600 var(--step--1)/1.3 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--muted);
 }
 .tour-legend + * { clear: both; }
 
@@ -127,7 +127,7 @@
 .tour-step-n {
   position: relative; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius);
   background: var(--bg, var(--surface)); border: 2px solid var(--field); color: var(--text);
-  font: 600 1.25rem/1 var(--font-display, inherit); font-stretch: 80%; letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums;
+  font: 600 1.25rem/1 var(--font-display, inherit); letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums;
 }
 .tour-step[data-done] .tour-step-n { border-color: var(--accent); color: var(--accent); }
 .tour-step input:checked ~ .tour-step-n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -189,8 +189,12 @@
 .tour-asbuilt { margin: 0; padding: 12px 16px; background: var(--bg2, var(--surface)); border-left: 2px solid var(--accent); color: var(--text); max-width: 70ch; }
 .tour-panel[data-as-built] .numeral { display: none; }
 
-/* 8.4 tour page: the stage leaves the centred column (gutter only); Seven phases and Project models stay in .wrap */
-.tour-wide { width: 100%; padding-inline: var(--gutter); }
+/* 8.4 / round 3 B9: the canvas runs edge to edge; the phase panel is a card over its right side (cols 9-12), the building picker sits top-left on it. Seven phases and Project models stay in .wrap */
+.tour-wide { width: 100%; padding-inline: 0; position: relative; --stage-h: min(72svh, 760px); }
+.tour-page .tour-stagebox > :not(.tour-stage) { margin-inline: var(--bleed, var(--gutter)); }
+.tour-picker { padding-inline: var(--gutter); }
+.js .tour-wide .tour-panel { margin-inline: var(--gutter); }
+.tour-page .tour-stage::after { display: none; }
 @media (min-width: 700px) and (max-width: 1099px) {
   .tour-page .tour-stage, .tour-page .tour-loading { aspect-ratio: 16 / 10; height: auto; }
   .js .tour-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-5, 2.25rem); align-items: start; }
@@ -198,9 +202,12 @@
   .tour-panel > .fig { grid-column: 2; grid-row: 1 / span 9; margin-top: 0; }
 }
 @media (min-width: 1100px) {
-  .tour-layout.tour-wide { grid-template-columns: minmax(0, 1fr) clamp(20rem, 24vw, 27rem); gap: var(--s-4, 1.5rem); }
-  .tour-page .tour-stage, .tour-page .tour-loading { height: clamp(32rem, 100svh - 72px - 9rem, 56rem); }
-  .tour-layout.tour-wide .tour-panel { top: calc(72px + var(--s-3, 1rem)); }
+  .tour-layout.tour-wide { display: block; }
+  .tour-page .tour-stage, .tour-page .tour-loading { height: var(--stage-h); }
+  .tour-picker { position: absolute; top: 4.5rem; left: var(--bleed); z-index: 6; padding: var(--s-1) var(--s-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .tour-picker:empty { display: none; }
+  .tour-layout.tour-wide .tour-panel { position: absolute; top: 4.5rem; right: var(--bleed); margin: 0; z-index: 6; width: clamp(20rem, 31vw, 26rem); max-height: calc(var(--stage-h) - 4.5rem - var(--s-3)); overflow-y: auto; overscroll-behavior: contain; padding: var(--s-3); background: var(--surface); border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: var(--radius); }
+  .tour-layout.tour-wide .tour-panel .numeral { font-size: 2.5rem; }
 }
 
 /* 8.6 project models: per store type, one placeholder card per job (line drawing of the type + town); a card opens the type */
@@ -224,7 +231,7 @@
 .model-frame img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; }
 :root[data-theme="dark"] .model-frame img { filter: invert(1); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .model-frame img { filter: invert(1); } }
-.model-town { display: block; padding: var(--s-2, 0.75rem); font-weight: 700; line-height: 1.3; }
+.model-town { display: block; padding: var(--s-2, 0.75rem); font-weight: 600; line-height: 1.3; }
 .model-act { margin-top: var(--s-3, 1rem); }
 
 .tour-panel [data-tp-kicker]:empty { display: none; }
@@ -260,7 +267,7 @@
 .tour-band .tour-step:has(input:checked)::after { top: 4px; width: 20px; height: 20px; background: var(--accent); box-shadow: 0 0 0 3px var(--surface); }
 .tour-band .tour-step:hover::after { background: var(--accent); }
 .tour-band .tour-step-n { width: auto; max-width: none; height: auto; margin-top: 26px; border: 0; background: none; font-size: .8125rem; line-height: 1.2; color: var(--muted); }
-.tour-band .tour-step:has(input:checked) .tour-step-n, .tour-band .tour-step:has(input:checked) .tour-step-t { color: var(--text); font-weight: 700; background: none; }
+.tour-band .tour-step:has(input:checked) .tour-step-n, .tour-band .tour-step:has(input:checked) .tour-step-t { color: var(--text); font-weight: 600; background: none; }
 .tour-band .tour-step:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
 .tour-band .tour-step input:focus-visible ~ .tour-step-n { outline: 0; }
 .tour-band .tour-step-t { display: none; }
@@ -324,3 +331,28 @@
 
 /* #12 */
 [data-tp-text], [data-pp-text], .tour-desc { text-wrap: pretty; }
+
+/* round 3 N1 / N3: Seven phases and Project models sit on a rail; phase numbers are a small muted line, project cards run in one row */
+.pi-list .numeral { font: 600 var(--step--1)/1.3 var(--font-body); letter-spacing: 0; color: var(--muted); }
+.pi-list .numeral::before { content: "Phase "; }
+.pi-list .numeral { grid-row: auto; }
+@media (min-width: 1100px) { .phase-index .pi-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s-3); } .phase-index .pi-list li { border-bottom: 1px solid var(--line); padding-bottom: var(--s-2); } }
+@media (min-width: 1500px) { .phase-index .pi-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pi-list { margin-top: 0; }
+.models { padding-block: var(--s-5); }
+.models .model-chip { margin-top: var(--s-2); }
+.models .model-groups { margin-top: 0; gap: var(--s-3); }
+@media (min-width: 1100px) {
+  .models .models-grid { display: flex; gap: var(--s-2); margin-top: var(--s-1); padding-bottom: var(--s-1); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
+  .models .models-grid > li { flex: 0 0 10.5rem; scroll-snap-align: start; }
+  .models .model-frame { aspect-ratio: 2 / 1; }
+  .models .model-town { padding: var(--s-1) var(--s-2); font-size: var(--step--1); }
+}
+.model-groups { grid-template-columns: minmax(0, 1fr); } .model-group { min-width: 0; }
+@media (min-width: 1100px) { .models .model-town { padding: .375rem var(--s-2); line-height: 1.25; } }
+@media (min-width: 1100px) { .models .model-frame { overflow: hidden; } }
+.models { padding-block: var(--s-4); }
+.models .model-act { margin-top: var(--s-1); }
+.models .model-groups { gap: var(--s-2); }
+@media (min-width: 1100px) { .models .models-grid { padding-bottom: 0; margin-top: 0; } }
+.tour-page .tour-under { margin-inline: var(--bleed, var(--gutter)); }

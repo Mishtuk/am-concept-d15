@@ -8,6 +8,8 @@ import { openViewer } from './viewer.js';
 
 const ALL = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 let ui = null, data = null, opener = null;
+// hrefs come from same-origin JSON; only an https URL or a site path is ever set (security review F4)
+const safeHref = (u) => (/^(https:\/\/|\/(?!\/))/.test(String(u)) ? String(u) : '');
 const cards = new Map();   // brand slug -> its card list, built once so its hover slideshows are set up once
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -75,7 +77,7 @@ function jobCards(v, d) {
       track.append(s);
     });
     vp.append(track); frame.append(vp);
-    const h3 = el('h3', 'bv-card-t'); const a = el('a'); a.href = j.href; a.textContent = j.name; h3.append(a);
+    const h3 = el('h3', 'bv-card-t'); const a = el('a'); a.href = safeHref(j.href); a.textContent = j.name; h3.append(a);
     const line = el('p', 'label', j.line);
     const view = el('button', 'btn btn-2 bv-view', 'View photos'); view.type = 'button';
     view.setAttribute('aria-label', `View photos: ${j.name}`);
@@ -92,8 +94,8 @@ function paint(slug, d) {
   ui.title.textContent = v.name;
   if (v.logo) { ui.logo.hidden = false; ui.logo.src = v.logo; ui.logo.width = v.width; ui.logo.height = v.height; } else ui.logo.hidden = true;
   ui.name.hidden = !v.nameLabel; ui.name.textContent = v.nameLabel ? v.name : '';
-  ui.page.hidden = !v.page;
-  if (v.page) { ui.page.href = v.page; ui.page.textContent = `Open the ${v.name} page`; }
+  ui.page.hidden = !safeHref(v.page);
+  if (safeHref(v.page)) { ui.page.href = safeHref(v.page); ui.page.textContent = `Open the ${v.name} page`; }
   ui.label.textContent = `Our work for ${v.name}`;
   ui.body.textContent = '';
   if (v.empty) ui.body.append(el('p', 'pg-empty', v.empty));
@@ -102,8 +104,8 @@ function paint(slug, d) {
     ui.body.append(cards.get(slug));
     d.initSlides(ui.body);
   }
-  ui.visit.hidden = !v.url;
-  if (v.url) { ui.visit.href = v.url; ui.visit.firstElementChild.textContent = `Visit the ${v.name} website`; }
+  ui.visit.hidden = !safeHref(v.url);
+  if (safeHref(v.url)) { ui.visit.href = safeHref(v.url); ui.visit.firstElementChild.textContent = `Visit the ${v.name} website`; }
   return true;
 }
 

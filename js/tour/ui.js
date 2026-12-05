@@ -1,6 +1,6 @@
 // Builds the tour's HTML controls. Everything is a real radio or button with a visible or accessible label.
 let uid = 0;
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const ICON = {
   prev: '<path d="M15 5l-7 7 7 7"/>',

@@ -64,9 +64,9 @@ if (root.dataset.scheme || root.dataset.theme) paintMeta();
 const cPanel = document.getElementById('colors-panel');
 const cBtns = [...document.querySelectorAll('[data-colors-open]')];
 const siteHead = document.querySelector('.site-head');
-// the top strip scrolls away and only the main row stays stuck, so the sticky offset is the strip's own height (0 below 820, where it is hidden; it can wrap taller at 200% text)
-const strip = document.querySelector('.site-head .strip');
-if (siteHead && strip && 'ResizeObserver' in window) new ResizeObserver(() => siteHead.style.setProperty('--strip-h', `${strip.offsetHeight}px`)).observe(strip);
+// header shadow only after the page scrolls: one IntersectionObserver on a 1px sentinel, no scroll listener, no layout reads
+const sentinel = document.querySelector('.head-sentinel');
+if (siteHead && sentinel && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => siteHead.classList.toggle('is-scrolled', !e.isIntersecting)).observe(sentinel);
 let closeSvc = () => {};   // set by the Services panel below, so only one header popover is open at a time
 let lastTrigger = null;   // the button that opened the panel (header or footer): focus returns there
 const closeColors = (back = true) => {
