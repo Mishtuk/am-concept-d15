@@ -3,6 +3,7 @@
 // fill, the phone photo and the 3D stage (three.js loads lazily after first paint; stills flipbook when WebGL is out).
 import { HERO_K, phiFromScroll, heroMode } from './hero-core.js';
 import { dampPhi, phaseAt, cameraAt } from './tour/transition.js';
+import { careSpots } from './hero-care.js';
 
 const root = document.querySelector('.build');
 if (root) init(root);
@@ -21,9 +22,13 @@ function init(root) {
   const reduced = () => rmq.matches || html.dataset.motion === 'off';
   const desk = () => innerWidth >= 1100;
   let mode = '', marks = null, shift = 0;
-  let phiT = 0, phiD = 0, light = 0, cur = -1;
+  let phiT = 0, phiD = 0, cur = -1;
   let raf = 0, last = 0, inView = true, idleT = 0;
   let gl = null, flip = null;
+  // phase 7: the care circles and their popover (the dots and, on desktop, the phase card are never covered)
+  const care = careSpots({ root, stage, reduced,
+    obstacles: () => [$('.build__timeline'), ...(desk() && cur >= 1 ? [cards[cur - 1]] : [])],
+    bottomInset: () => parseFloat(getComputedStyle(document.body).paddingBottom) || 0 });
 
   // ---------- layout: header height, reading-line marks, model offset (measured on load and resize, never per frame) ----------
   function measure() {
@@ -49,10 +54,10 @@ function init(root) {
       html.classList.toggle('build-scroll', m === 'scroll');
       html.classList.toggle('build-tap', m === 'tap');
       stepBtns.hidden = m !== 'tap';
-      if (m === 'tap') { const n = cur >= 1 ? cur : 6; phiT = phiD = light = n; cur = -1; }   // reduced motion mid-visit: stay where the reader is
+      if (m === 'tap') { const n = cur >= 1 ? cur : 6; phiT = phiD = n; cur = -1; }   // reduced motion mid-visit: stay where the reader is
     }
     measure();
-    if (m === 'scroll') { phiT = phiFromScroll(scrollY, marks); if (!last) phiD = light = phiT; }
+    if (m === 'scroll') { phiT = phiFromScroll(scrollY, marks); if (!last) phiD = phiT; }
     if (gl) configureGL();
     render(true);
   }
@@ -112,7 +117,8 @@ function init(root) {
   function render(force = false) {
     root.style.setProperty('--phi', phiD.toFixed(3));
     setCurrent(phaseAt(Math.max(cur, 0), phiD));
-    if (gl) { gl.s.setProgress(phiD, { light, cam: mode === 'scroll' }); gl.s.render(force); }
+    care.set(cur === 7 && (!gl || phiD >= 6.65), !gl);   // with WebGL, once the rings are half in
+    if (gl) { gl.s.setProgress(phiD, { cam: mode === 'scroll' }); gl.s.render(force); }
   }
   function wake() { if (!raf && inView) { last = performance.now(); raf = requestAnimationFrame(tick); } }
   function tick(t) {
@@ -121,12 +127,10 @@ function init(root) {
     last = t;
     if (mode === 'scroll') {
       phiT = phiFromScroll(scrollY, marks);
-      phiD = dampPhi(phiD, phiT, dt);
-      light += (phiD - light) * (1 - Math.exp(-dt / 0.5));   // light follows on its own slower lag (flash safety, section 11)
-    } else phiD = light = phiT;
-    const moving = Math.abs(phiT - phiD) > 5e-4 || Math.abs(light - phiD) > 5e-4;
+      phiD = dampPhi(phiD, phiT, dt);   // frame-rate independent; pieces, camera, light and shadows all follow this one value
+    } else phiD = phiT;
+    const moving = Math.abs(phiT - phiD) > 5e-4;
     if (gl && moving) { if (!dprLow) { dprLow = true; setDpr(1.5); } watch(dt); }
-    if (!moving) light = phiD;
     render(!moving);
     if (moving) raf = requestAnimationFrame(tick);
     else { clearTimeout(idleT); idleT = setTimeout(() => { if (gl && dprLow) { dprLow = false; setDpr(innerWidth < 820 ? 1.5 : 2); gl.s.render(true); } }, 250); }
@@ -135,7 +139,8 @@ function init(root) {
     const r = Math.min(devicePixelRatio || 1, max, gl.cap || 9);
     if (gl.s.renderer.getPixelRatio() !== r) { gl.s.renderer.setPixelRatio(r); gl.s.resize(); }
   }
-  // watchdog (section 12): p90 frame over 22 ms for about 2 s -> shadows off -> pixel ratio 1 -> stills
+  // watchdog (section 12): p90 frame over 22 ms for about 2 s -> pixel ratio 1 -> shadows off -> stills (sharpness goes
+  // before the shadows: a shadow switching off mid-scroll is a visible lighting jump)
   function watch(dt) {
     frames.push(dt * 1000);
     if (frames.length < 120) return;
@@ -143,8 +148,8 @@ function init(root) {
     frames.length = 0;
     if (p90 <= 22) return;
     gl.level = (gl.level || 0) + 1;
-    if (gl.level === 1) { gl.s.sun.castShadow = false; gl.s.render(true); }
-    else if (gl.level === 2) { gl.cap = 1; setDpr(1); }
+    if (gl.level === 1) { gl.cap = 1; setDpr(1); }
+    else if (gl.level === 2) { gl.s.sun.castShadow = false; gl.s.render(true); }
     else dropGL();
   }
 
@@ -156,7 +161,7 @@ function init(root) {
       scrollTo({ top: marks[n], behavior: reduced() ? 'auto' : 'smooth' });   // native scroll; the build plays at its capped speed
     } else if (mode === 'tap') {
       e?.preventDefault();
-      phiT = phiD = light = n;
+      phiT = phiD = n;
       render(true);
       if (gl) poseOrbit();
     } else return;
@@ -178,7 +183,8 @@ function init(root) {
     try {
       const [{ Stage }, { readPalette, watchTheme }] = await Promise.all([import('./tour/stage.js'), import('./tour/theme.js')]);
       canvas.hidden = false;
-      const s = new Stage(canvas, { reduced: reduced(), compact: true, antialias: desk(), shift: () => shift, onFail: dropGL });
+      const s = new Stage(canvas, { reduced: reduced(), compact: true, antialias: desk(), shift: () => shift, onFail: dropGL,
+        onFrame: (cam) => { if (gl) care.frame(cam, gl.s.ringAt); } });
       s.applyPalette(readPalette());
       s.setBuilding('A', 6, true);
       s.enableProgress({ k: HERO_K });
@@ -187,7 +193,7 @@ function init(root) {
       // warm-up while the drawing still shows: every shader variant, shadow pass and contact-shadow bake the build will
       // need, so scrolling never stalls on a first-time compile (one state per macrotask, the page stays responsive)
       for (let p = 0; p <= 7.01; p += 0.5) {
-        s.setProgress(p, { light: p });
+        s.setProgress(p);
         s.render(true);
         await new Promise((r) => setTimeout(r, 0));
       }
@@ -214,7 +220,7 @@ function init(root) {
   function poseOrbit() {   // tap mode: the phase's camera, then the reader may drag to turn it
     const c = gl.s.controls, k = cameraAt(phiD).tgt;
     gl.s.prog.last = null;
-    gl.s.setProgress(phiD, { light, cam: true });
+    gl.s.setProgress(phiD, { cam: true });
     c.target.set(k[0], k[1], k[2]);
     c.update();
     gl.s.render(true);
@@ -226,6 +232,7 @@ function init(root) {
     canvas.hidden = true;
     if (g) { g.unwatch?.(); try { g.s.dispose(); } catch { /* already gone */ } }
     const n = cur; cur = -1; setCurrent(n);   // the flipbook takes over at the current phase
+    render(true);
   }
   function armGL() {
     const go = () => { off(); loadGL(); };
@@ -247,7 +254,7 @@ function init(root) {
   new IntersectionObserver((es) => {
     inView = es[es.length - 1].isIntersecting;
     gl?.s.setActive(inView && !document.hidden);
-    if (inView) wake(); else { cancelAnimationFrame(raf); raf = 0; }
+    if (inView) wake(); else { cancelAnimationFrame(raf); raf = 0; care.close(false); }
   }).observe(root);
   document.addEventListener('visibilitychange', () => gl?.s.setActive(inView && !document.hidden));
 

@@ -14,9 +14,9 @@ export function hotspotHref(id) {
   return /^[a-c]-[a-z0-9]+$/.test(String(id)) ? `/am-concept-d15/request-service.html?issue=${encodeURIComponent(id)}` : null;
 }
 
-/** The chosen building's phase-7 hotspots (label + link), in tour.json order. */
+/** The chosen building's phase-7 hotspots (id, label, text, 3D anchor name, link), in tour.json order. */
 export function careHotspots(building) {
-  return (building?.hotspots || []).filter((h) => h.phases?.includes(7) && hotspotHref(h.id)).map((h) => ({ label: h.label, href: hotspotHref(h.id) }));
+  return (building?.hotspots || []).filter((h) => h.phases?.includes(7) && hotspotHref(h.id)).map((h) => ({ id: h.id, label: h.label, text: h.text, anchor: h.anchor, href: hotspotHref(h.id) }));
 }
 
 /** ?phase=N from a query string: 1-7 or undefined. */

@@ -1,9 +1,6 @@
 /* Home hero, round 3: Build-as-you-scroll (docs/design/hero-r3.md). Loaded on Home only, after site.css.
    Three modes: html.build-scroll (motion allowed, tall enough), html.build-tap (reduced motion or short viewport), neither (no JS).
-   Colours are tokens only; the light ramp tokens are physics, not brand, so every palette inherits them (section 11). */
-:root { --tour-sun-gold:#FFD3A1; --tour-sky-gold:#EFE6DB; --tour-sky-dusk:#8E9DB2; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tour-sun-gold:#E8B27A; --tour-sky-gold:#12151B; --tour-sky-dusk:#0A0E15; } }
-:root[data-theme="dark"] { --tour-sun-gold:#E8B27A; --tour-sky-gold:#12151B; --tour-sky-dusk:#0A0E15; }
+   Colours are tokens only (the 3D scene uses the --tour-* set; one light rig for every phase, section 11 owner note). */
 
 .build { --head-h: 56px; --col-l: max(var(--gutter), calc((100% - var(--max)) / 2)); --col-w: min(30rem, calc(100% - 2 * var(--gutter)));
   --stage-h: max(260px, 38svh); --tl-h: 5.5rem; --frame-h: calc(var(--stage-h) + var(--tl-h)); --phi: 0;
@@ -76,6 +73,40 @@
 .build__now b { font-weight: 600; color: var(--accent); }
 .build__steps { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin-top: var(--s-2); }
 .build__steps[hidden] { display: none; }
+
+/* ---------- phase 7: care circles (real buttons on the 3D rings) and the popover that grows out of one ---------- */
+.build__hots { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.build__hots[hidden] { display: none; }
+.build__hot { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin: calc(var(--tap) / -2) 0 0 calc(var(--tap) / -2); padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; pointer-events: auto; }
+.build__hot[hidden] { display: none; }
+.build__hot-ring { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); }
+.build__hot:hover .build__hot-ring, .build__hot[aria-expanded="true"] .build__hot-ring { width: 16px; height: 16px; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.build__hot:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.build__hots:not(.is-list) .build__hot-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* no WebGL: the same buttons as a row of labelled chips over the still */
+.build__hots.is-list { inset: var(--s-2) var(--s-2) auto; display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.build__hots.is-list .build__hot { position: static; display: inline-flex; gap: .5rem; width: auto; margin: 0; padding: 0 .875rem 0 .75rem; border: 1px solid var(--field); border-radius: 999px; background: var(--surface); font: 600 var(--step--1)/1.2 var(--font-body); }
+@media (min-width: 1100px) { html.build-scroll .build__hots.is-list { top: var(--s-3); left: calc(var(--col-l) + var(--col-w) + 2.5rem); right: var(--col-l); } }
+.build__hots.is-list .build__hot-ring { flex: none; width: 10px; height: 10px; box-shadow: none; }
+.build__hots.is-list .build__hot:hover, .build__hots.is-list .build__hot[aria-expanded="true"] { border-color: var(--accent); }
+.build__pop { position: fixed; top: 0; left: 0; z-index: 8; width: min(19rem, calc(100vw - 16px)); padding: var(--s-3) var(--s-3) var(--s-3); background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-pop); pointer-events: auto; text-align: left; }
+.build__pop[hidden] { display: none; }
+.build__pop-t { margin: 0 2.5rem 0 0; font: 600 var(--step-0)/1.25 var(--font-body); }
+.build__pop-b { margin: var(--s-1) 0 0; font-size: var(--step--1); line-height: 1.45; color: var(--muted); }
+.build__pop-a { margin: var(--s-2) 0 0; }
+.build__pop-a .btn { width: 100%; font-size: var(--step--1); }
+.build__pop-e { margin: var(--s-2) 0 0; font-size: var(--step--1); line-height: 1.45; color: var(--muted); }
+.build__pop-e a { font-weight: 600; }
+.build__pop-x { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--muted); cursor: pointer; }
+.build__pop-x:hover { color: var(--text); }
+.build__pop-x:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; }
+.build__pop-x svg { width: 20px; height: 20px; }
+/* the tail points back at the circle: a square turned 45 degrees on the side that faces it */
+.build__pop-tail { position: absolute; width: 12px; height: 12px; background: var(--surface); border: 1px solid var(--line); transform: rotate(45deg); }
+.build__pop[data-side="top"] .build__pop-tail { top: 100%; left: var(--tx); margin: -6px 0 0 -6px; border-width: 0 1px 1px 0; }
+.build__pop[data-side="bottom"] .build__pop-tail { bottom: 100%; left: var(--tx); margin: 0 0 -6px -6px; border-width: 1px 0 0 1px; }
+.build__pop[data-side="right"] .build__pop-tail { right: 100%; top: var(--ty); margin: -6px -6px 0 0; border-width: 0 0 1px 1px; }
+.build__pop[data-side="left"] .build__pop-tail { left: 100%; top: var(--ty); margin: -6px 0 0 -6px; border-width: 1px 1px 0 0; }
 
 /* ---------- phase cards ---------- */
 .build__track { padding: 0 var(--gutter) var(--s-5); }

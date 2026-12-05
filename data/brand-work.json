@@ -31,6 +31,9 @@
      "job-anchor-montgomery-village-md-p6-6"
     ]
    }
+  ],
+  "extras": [
+   "comp-burlington"
   ]
  },
  "homegoods": {
@@ -189,6 +192,21 @@
      "job-anchor-bridgeville-pa-p6-5"
     ]
    }
+  ]
+ },
+ "homesense": {
+  "page": null,
+  "jobs": [],
+  "extras": [
+   "comp-homesense"
+  ]
+ },
+ "ulta-beauty": {
+  "page": null,
+  "jobs": [],
+  "extras": [
+   "comp-ulta",
+   "brand-ulta-storefront"
   ]
  }
 }

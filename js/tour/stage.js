@@ -22,6 +22,8 @@ const SHIFT_DIST = 1.24;
 const WIDE = 1.6, WIDE_MAX = 1.4;   // the views are framed for about 1.6:1; below that the camera backs off by 1.6 / aspect, at most 1.4x
 const PAD = 8;   // metres of contact-shadow texture around a building's bounds
 // refine-2 8.5: physically based materials (one look for every building), a soft room environment, a low warm sun.
+// Owner 2026-12-04 ("keep the lighting consistent and clean looking, even when it's fast and slow"): this one rig lights
+// every building and every phase, on the tour and the Home hero alike; only the theme changes its intensities.
 const SURF = { glass: { roughness: 0.15, metalness: 0.1 }, steel: { roughness: 0.45, metalness: 0.6 } };
 const SURF_DEFAULT = { roughness: 0.85, metalness: 0 };
 const SUN_EL = (32 * Math.PI) / 180, SUN_AZ = (225 * Math.PI) / 180;   // compass azimuth, north = -z: low from the front-left
@@ -30,8 +32,8 @@ const SUN_DAY = 0xfff4e5, SUN_DUSK = 0xc9d6ea;
 const SLOW_MS = 20, SLOW_FRAMES = 60;   // budget: steady frames slower than this drop to shadow map 1024 and pixel ratio 1
 const smallScreen = () => (window.innerWidth || 1280) < 820;
 
-// Baked contact shadow: every footprint shown in this phase, blurred into one alpha texture (no shadow map).
-// ponytail: re-baked once per phase-set and cached; fine for <10 footprints a building.
+// Baked contact shadow: one blurred alpha texture per phase range of footprints (a layer), so each layer fades in with its
+// own walls instead of the whole set swapping at once. Baked on first use and kept.
 function bakeContact([x0, x1, z0, z1], pads) {
   x0 -= PAD; x1 += PAD; z0 -= PAD; z1 += PAD;
   const k = Math.min(6, 1024 / Math.max(x1 - x0, z1 - z0));
@@ -52,6 +54,17 @@ function bakeContact([x0, x1, z0, z1], pads) {
 }
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// Shadow-pass material whose coverage follows the piece's opacity (hashed alpha, stable per surface point): a half-faded
+// piece casts a half-dense shadow, so shadows never pop in or out at full strength while pieces fade.
+function shadowDepth() {
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaHash: true });
+  m.onBeforeCompile = (sh) => {   // three declares `opacity` only for basic packing; shadow maps use RGBA packing
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', 'uniform float opacity;\n#include <common>')
+      .replace('#include <alphahash_fragment>', 'diffuseColor.a = opacity;\n#include <alphahash_fragment>');
+  };
+  return m;
+}
 
 // Inverse of three's Neutral tone mapping (exposure 1), so an emissive surface renders exactly as a CSS colour: the hero's
 // "paper" matches the page behind the blueprint drawing. Fixed-point iteration converges in a few steps for these tones.
@@ -86,7 +99,7 @@ export class Stage {
     this.cur = null;
     this.leaving = new Set();   // buildings sinking out after a swap
     this.litK = this.litTarget = 0;
-    this.contactK = 1; this.contactDelay = 0;
+    this.draw = 0;              // Home hero: share of the flat drawing light (contact shadows fade with it)
     this.onSettle = null;       // called once when a transition has finished
     this.settleFns = [];        // whenSettled() callbacks (the page's phase label)
     this.insetTop = 0;          // px of the stage covered at the top (the phase band): the framing moves down by half
@@ -141,12 +154,7 @@ export class Stage {
     ground.position.y = -0.02;
     ground.receiveShadow = true;
     this.scene.add(ground);
-    this.contactMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    this.contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.contactMat);
-    this.contact.position.y = 0.07;
-    this.contact.renderOrder = 1;
-    this.contact.visible = false;
-    this.scene.add(this.contact);
+    this.contactGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
     const c = (this.controls = new OrbitControls(this.camera, canvas));
     c.enableDamping = !reduced;
@@ -188,11 +196,25 @@ export class Stage {
         g.material = new THREE.MeshStandardMaterial(SURF[g.mat] || SURF_DEFAULT);
         g.mesh.material = g.material;
         if (g.lines) g.lines.material = new THREE.LineBasicMaterial({ transparent: true, depthWrite: false });
+        if (g.mesh.castShadow) g.mesh.customDepthMaterial = shadowDepth();   // a fading piece casts a fading shadow
         g.t = 0; g.target = 0; g.hl = 0; g.hlTarget = 0; g.delay = 0; g.dir = 1;
         g.mesh.visible = false;
         root.add(g.mesh);
       }
-      this.cache.set(id, { id, config: mod.config, root, contactTex: new Map(), ...res });
+      const layers = new Map();
+      for (const p of res.pads) { const k = `${p.from}-${p.to}`; if (!layers.has(k)) layers.set(k, { from: p.from, to: p.to, pads: [] }); layers.get(k).pads.push(p); }
+      const [x0, x1, z0, z1] = mod.config.bounds;
+      const contact = [...layers.values()].map((l) => {   // in the building's own frame (the root carries the yaw)
+        const mat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        const mesh = new THREE.Mesh(this.contactGeo, mat);
+        mesh.position.set((x0 + x1) / 2, 0.07, (z0 + z1) / 2);
+        mesh.scale.set(x1 - x0 + 2 * PAD, 1, z1 - z0 + 2 * PAD);
+        mesh.renderOrder = 1;
+        mesh.visible = false;
+        root.add(mesh);
+        return { ...l, mesh, mat, k: 0, target: 0, delay: 0 };
+      });
+      this.cache.set(id, { id, config: mod.config, root, contact, ...res });
     }
     return this.cache.get(id);
   }
@@ -205,25 +227,19 @@ export class Stage {
     this.leaving.delete(this.cur);
     if (old && old !== this.cur) {
       if (instant) this.drop(old);
-      else { this.leaving.add(old); for (const g of old.groups) { g.target = 0; g.hlTarget = 0; g.delay = 0; if (g.t === 1) g.dir = -1; } }
+      else {
+        this.leaving.add(old);
+        for (const g of old.groups) { g.target = 0; g.hlTarget = 0; g.delay = 0; if (g.t === 1) g.dir = -1; }
+        for (const l of old.contact) { l.target = 0; l.delay = 0; }
+      }
     }
     for (const o of [...this.leaving]) if (instant) this.drop(o);
     if (!this.cur.root.parent) this.scene.add(this.cur.root);
-    this.contactK = instant ? 1 : 0;
-    this.contactDelay = instant ? 0 : 0.25;
     const cf = this.cur.config;
-    const s = this.sun;
-    const sd = cf.shadow.r * 2;
-    s.position.set(cf.shadow.cx + SUN_DIR[0] * sd, SUN_DIR[1] * sd, cf.shadow.cz + SUN_DIR[2] * sd);
-    s.target.position.set(cf.shadow.cx, 0, cf.shadow.cz);
-    const sc = s.shadow.camera;
-    sc.left = sc.bottom = -cf.shadow.r;
-    sc.right = sc.top = cf.shadow.r;
-    sc.near = 1;
-    sc.far = cf.shadow.r * 5;
-    sc.updateProjectionMatrix();
-    this.scene.fog.near = cf.maxD * 1.1;
-    this.scene.fog.far = cf.maxD * 3.2;
+    // one sun direction for every building; while the old one sinks out, the shadow frame covers both (no shadow vanishes)
+    this.frameSun(Math.max(cf.shadow.r, ...[...this.leaving].map((o) => o.config.shadow.r)));
+    this.fogTo = [cf.maxD * 1.1, cf.maxD * 3.2];   // eased in tick: an instant fog jump changed the whole frame's exposure
+    if (instant) { this.scene.fog.near = this.fogTo[0]; this.scene.fog.far = this.fogTo[1]; this.fogTo = null; }
     this.controls.minDistance = cf.minD;
     this.controls.maxDistance = cf.maxD;
     this.phase = phase;
@@ -235,10 +251,25 @@ export class Stage {
     this.kick();
   }
 
+  frameSun(r) {
+    const cf = this.cur.config, s = this.sun, sd = r * 2;
+    s.position.set(cf.shadow.cx + SUN_DIR[0] * sd, SUN_DIR[1] * sd, cf.shadow.cz + SUN_DIR[2] * sd);
+    s.target.position.set(cf.shadow.cx, 0, cf.shadow.cz);
+    const sc = s.shadow.camera;
+    sc.left = sc.bottom = -r;
+    sc.right = sc.top = r;
+    sc.near = 1;
+    sc.far = r * 5;
+    sc.updateProjectionMatrix();
+    this.shadowDirty = true;
+  }
+
   /** Take a building that has finished leaving (or is cut short) out of the scene, all pieces hidden. */
   drop(b) {
     this.leaving.delete(b);
     for (const g of b.groups) { g.t = g.target = g.hl = g.hlTarget = 0; g.delay = 0; g.dir = 1; g.glowArm = false; g.glowS = null; this.applyGroup(g); }
+    for (const l of b.contact) { l.k = l.target = 0; l.delay = 0; }
+    this.applyContact();
     this.scene.remove(b.root);
   }
 
@@ -251,26 +282,19 @@ export class Stage {
   /** True while pieces or the camera are still moving. */
   busy() { return !!(this.anim || this.tween); }
 
-  updateContact() {
-    const cur = this.cur;
-    if (!cur) return;
-    const on = cur.pads.filter((p) => p.from <= this.phase && this.phase <= p.to);
-    const key = on.map((p) => cur.pads.indexOf(p)).join();
-    let tex = cur.contactTex.get(key);
-    if (!tex && on.length) cur.contactTex.set(key, (tex = bakeContact(cur.config.bounds, on)));
-    const [x0, x1, z0, z1] = cur.config.bounds;
-    this.contact.scale.set(x1 - x0 + 2 * PAD, 1, z1 - z0 + 2 * PAD);
-    const yaw = cur.config.yaw || 0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;   // the texture is baked in the building's own frame
-    this.contact.position.x = cx * Math.cos(yaw) + cz * Math.sin(yaw);
-    this.contact.position.z = -cx * Math.sin(yaw) + cz * Math.cos(yaw);
-    this.contact.rotation.y = yaw;
-    if (this.contactMat.map !== tex) { this.contactMat.map = tex || null; this.contactMat.needsUpdate = true; }
-    this.contact.visible = !!tex;
-    this.applyContact();
+  bakeLayer(b, l) {
+    if (l.mat.map) return;
+    l.mat.map = bakeContact(b.config.bounds, l.pads);
+    l.mat.needsUpdate = true;
   }
 
   applyContact() {
-    this.contactMat.opacity = (this.palette && this.palette.dark ? 0.62 : 0.34) * easeInOut(this.contactK);
+    const k = (this.palette && this.palette.dark ? 0.62 : 0.34) * (1 - this.draw);
+    for (const b of this.cache.values()) for (const l of b.contact) {
+      const o = k * easeInOut(l.k);
+      l.mat.opacity = o;
+      l.mesh.visible = !this.lineArt && !!l.mat.map && o > 0.002;
+    }
   }
 
   visibleFor(g) {
@@ -300,9 +324,16 @@ export class Stage {
       if (instant) { g.t = tgt; g.hl = hl; g.delay = 0; }
       this.applyGroup(g);
     }
+    for (const l of this.cur.contact) {   // contact shadows fade in with their walls and out with them
+      const tgt = l.from <= this.phase && this.phase <= l.to ? 1 : 0;
+      if (tgt) this.bakeLayer(this.cur, l);
+      if (tgt !== l.target) l.delay = tgt && l.k === 0 ? enterDelay('wall', swap, order) : 0;
+      l.target = tgt;
+      if (instant) { l.k = tgt; l.delay = 0; }
+    }
     this.litTarget = this.phase >= 6 ? 1 : 0;
-    if (instant) { this.litK = this.litTarget; this.contactK = 1; this.contactDelay = 0; }
-    this.updateContact();
+    if (instant) this.litK = this.litTarget;
+    this.applyContact();
     this.applyLit();
     this.anim = !instant || this.leaving.size > 0;
     this.dirty = this.shadowDirty = true;
@@ -316,7 +347,13 @@ export class Stage {
     const mid = t < 0.999;
     if (g.material.transparent !== mid) { g.material.transparent = mid; g.material.needsUpdate = true; }
     g.material.opacity = k;
-    g.material.depthWrite = !mid || k > 0.6;
+    if (g.mesh.customDepthMaterial) g.mesh.customDepthMaterial.opacity = k;
+    // A piece on its way out keeps its depth (switching it off part-way made a fading building turn see-through in one
+    // frame) and draws after everything else, so it never hides a piece coming in behind it. A piece coming in writes
+    // depth only from half opacity, so a nearly invisible roof never blanks out what is still fading out below it.
+    const out = mid && (this.prog ? g.dir < 0 : g.target < g.t);
+    g.material.depthWrite = !mid || out || k > 0.5;
+    g.mesh.renderOrder = out ? 1.5 : 0;
     const gk = this.glowK(g);   // 0..1 share of the new-piece highlight
     if (g.lines && !this.lineArt) {   // --tour-line edges: drawn-model look; a landing group's edges take the accent briefly
       g.lines.material.opacity = Math.max((this.palette && this.palette.dark ? 0.4 : 0.5), 0.8 * gk) * k;
@@ -327,8 +364,9 @@ export class Stage {
     if (this.palette) {
       const base = this.palette[g.mat] || this.palette.wall;
       g.material.color.copy(base).lerp(this.palette.accent, (HL[g.mat] ?? 0.42) * g.hl);
-      // daylight: an added glow cannot brighten white walls, so the new pieces tint toward a mid blue instead (dark: emissive)
-      if (gk > 0 && !this.palette.dark) g.material.color.lerp(this.palette.glow, 0.9 * gk);
+      // a landed group's highlight is a soft colour tint (mid blue in daylight, the accent in the dark theme), never added
+      // light, so the scene's exposure holds while pieces land (owner 2026-12-04)
+      if (gk > 0) g.material.color.lerp(this.palette.dark ? this.palette.accent : this.palette.glow, 0.3 * gk);
       this.applyEmissive(g);
     }
   }
@@ -339,17 +377,17 @@ export class Stage {
     return glowAt(g.glowS, peak) / peak;
   }
 
-  // Emissive = the phase-6 lights / dusk windows plus the new-piece glow, mixed into one colour (no jumps between them).
+  // Emissive = the only accent light: a soft interior glow from opening day (light rows, storefront glass) and, in the dark
+  // theme, windows in the accent. Small surfaces at low strength, the same on the tour and the hero, so the exposure holds.
   applyEmissive(g) {
     const p = this.palette;
     const m = g.material;
+    const lit = easeInOut(this.litK);
     let r = 0, gg = 0, bb = 0;
     const add = (c, i) => { r += c.r * i; gg += c.g * i; bb += c.b * i; };
-    const warm = this.prog && this.warmIn ? this.warmIn : p.warm;   // Home hero: warm interior light at golden and blue hour
-    if (g.mat === 'light') add(warm, (this.prog ? 1.3 : 0.9) * easeInOut(this.litK));
-    if (g.mat === 'glass' && p.dark && !this.prog) add(p.accent, 0.35);   // dusk (dark theme): lit windows in the accent; daylight: none
-    if (g.mat === 'glass' && this.prog && (g.from === 5 || g.from === 7)) add(warm, (p.dark ? 0.15 : 0) + 0.9 * this.litK);   // storefront and van lit from inside
-    if (g.glowS != null && p.dark) add(p.accent, glowAt(g.glowS, GLOW_PEAK.dark));
+    if (g.mat === 'light') add(p.warm, 0.9 * lit);
+    if (g.mat === 'glass' && p.dark) add(p.accent, 0.35);
+    if (g.mat === 'glass' && g.from === 5) add(p.warm, 0.25 * lit);   // storefront lit from inside
     m.emissive.setRGB(r, gg, bb);
     m.emissiveIntensity = 1;
   }
@@ -372,22 +410,28 @@ export class Stage {
       g.hl = g.hlTarget > g.hl ? Math.min(g.hlTarget, g.hl + dt / ENTER) : Math.max(g.hlTarget, g.hl - dt / ENTER);   // slow tint, never a flash
       this.applyGroup(g);
     };
+    const fade = (b) => {   // contact-shadow layers, at the walls' pace
+      for (const l of b.contact) {
+        if (l.k === l.target) continue;
+        busy = true;
+        if (l.delay > 0) { l.delay -= dt; continue; }
+        l.k = stepToward(l.k, l.target, dt);
+        this.applyContact();
+      }
+    };
     this.cur.groups.forEach(step);
+    fade(this.cur);
     for (const b of [...this.leaving]) {
       const was = busy;
       busy = false;
       b.groups.forEach(step);
-      if (!busy) this.drop(b);
+      fade(b);
+      if (!busy) { this.drop(b); if (!this.leaving.size) this.frameSun(this.cur.config.shadow.r); }
       busy = busy || was;
     }
     if (this.litK !== this.litTarget) {
       this.litK = this.litTarget > this.litK ? Math.min(1, this.litK + dt / ENTER) : Math.max(0, this.litK - dt / ENTER);
       this.applyLit();
-      busy = true;
-    }
-    if (this.contactK < 1) {
-      if (this.contactDelay > 0) this.contactDelay -= dt;
-      else { this.contactK = Math.min(1, this.contactK + dt / ENTER); this.applyContact(); }
       busy = true;
     }
     if (!busy) this.anim = false;
@@ -399,7 +443,7 @@ export class Stage {
   enableProgress({ k = 1 } = {}) {
     if (this.prog) return;
     if (!this.cur || this.cur.id !== 'A') this.setBuilding('A', 6, true);
-    this.prog = { k, phi: 0, light: 0, last: null };
+    this.prog = { k, phi: 0, last: null };
     this.anim = false; this.tween = null;
     this.cancelReturn();
     this.setAutoRotate(false);
@@ -422,9 +466,13 @@ export class Stage {
     this.rings = [];   // phase 7: steady accent rings on what we look after (no pulse, no blink)
     const ringGeo = new THREE.RingGeometry(1.45, 1.95, 48);
     this.ringMat = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-    for (const id of ['rtu', 'lighting', 'plumbing', 'storefront']) {
-      const a = cur.anchors[id];
+    // one ring per phase-7 care hotspot anchor; the Home hero's buttons sit on ringAt. The roof ring moves in from the
+    // roof's left end (the tour's anchor) so the phase card on the left never hides it.
+    this.ringAt = {};
+    for (const id of ['rtu', 'roof', 'lighting', 'plumbing', 'storefront']) {
+      const a = id === 'roof' ? new THREE.Vector3(-8, 8.2, -28) : cur.anchors[id];
       if (!a) continue;
+      this.ringAt[id] = a;
       const m = new THREE.Mesh(ringGeo, this.ringMat);
       m.position.copy(a);
       m.renderOrder = 3;
@@ -435,23 +483,27 @@ export class Stage {
     this.applyPalette(this.palette);
   }
 
-  /** phi 0..7 (geometry and camera); light: the separately damped value the sky and sun follow (flash safety). */
-  setProgress(phi, { light = phi, cam = true } = {}) {
+  /** phi 0..7, already damped by the page: pieces, camera, light accents and contact shadows all follow this one value. */
+  setProgress(phi, { cam = true } = {}) {
     const P = this.prog, pal = this.palette;
     if (!P || !this.cur || !pal) return;
-    const key = `${phi.toFixed(4)}|${light.toFixed(4)}|${cam}`;
+    const key = `${phi.toFixed(4)}|${cam}`;
     if (key === P.last) return;
-    P.last = key; P.phi = phi; P.light = light;
-    const L = lightAt(light), draw = L.draw;
+    P.last = key; P.phi = phi;
+    const L = lightAt(phi), draw = L.draw;
     this.litK = L.lit;
-    const ph = clamp(Math.floor(phi + 0.3), 1, 7);   // baked contact shadows of what stands: they switch once the walls are up
-    if (ph !== this.phase) { this.phase = ph; this.updateContact(); }
+    this.draw = draw;
+    this.phase = clamp(Math.floor(phi + 0.3), 1, 7);
+    for (const l of this.cur.contact) {   // each contact layer fades with its own walls
+      l.k = l.target = groupT({ from: l.from, to: l.to, mat: 'wall' }, phi);
+      if (l.k > 0) this.bakeLayer(this.cur, l);
+    }
     const gb = PROG_GHOST.day + (PROG_GHOST.draw - PROG_GHOST.day) * (1 - smooth((phi - 0.2) / 0.8));
     const base = pal.dark ? 0.4 : 0.5;
     for (const g of this.cur.groups) {
       const t = groupT(g, phi);
       g.t = g.target = t;
-      g.dir = g.to < 7 && phi > g.to + 0.2 ? -1 : 1;
+      g.dir = g.to < 7 && phi > g.to + 0.45 ? -1 : 1;
       g.hl = g.hlTarget = groupHL(g, phi);
       this.applyGroup(g);
       if (draw > 0) {   // drawing: every surface is the paper (exact page colour), edges stronger, light flat
@@ -468,19 +520,11 @@ export class Stage {
     this.groundMat.color.copy(pal.ground).multiplyScalar(1 - draw);
     this.groundMat.emissive.copy(this.paperIn).multiplyScalar(draw);
     this.applyContact();
-    this.contactMat.opacity *= 1 - draw;
     this.grid.material.opacity = (pal.dark ? 0.16 : 0.12) * draw;
     this.grid.visible = draw > 0.004;
-    const bg = this.scene.background;
-    bg.copy(pal.sky).lerp(pal.skyGold, L.skyGold).lerp(pal.skyDusk, L.skyDusk);
-    this.scene.fog.color.copy(bg);
-    if (this.envTex) this.scene.environmentIntensity = 0.35 * (1 - draw) * (1 - 0.5 * L.dusk);
-    this.hemi.intensity = (pal.dark ? 1.2 : 1.8) * (1 - 0.5 * L.dusk);
-    this.amb.intensity = (pal.dark ? 0.25 : 0.35) * (1 - 0.5 * L.dusk);
-    const s = this.sun, el = (L.sunEl * Math.PI) / 180, cf = this.cur.config, sd = cf.shadow.r * 2;
-    s.color.setHex(pal.dark ? SUN_DUSK : SUN_DAY).lerp(pal.sunGold, L.gold).lerp(this.sunDusk, L.dusk * 0.6);
-    s.intensity = (pal.dark ? 0.9 : 2.6) * L.sunK;
-    s.position.set(cf.shadow.cx + Math.sin(SUN_AZ) * Math.cos(el) * sd, Math.sin(el) * sd, cf.shadow.cz - Math.cos(SUN_AZ) * Math.cos(el) * sd);
+    // the tour's rig (applyPalette, setBuilding: sky, hemisphere, ambient, sun direction); only the drawing crossfade moves it
+    if (this.envTex) this.scene.environmentIntensity = 0.35 * (1 - draw);
+    this.sun.intensity = (pal.dark ? 0.9 : 2.6) * (1 - draw);
     const rk = smooth((phi - 6.5) / 0.3);
     if (cam) {
       const c = cameraAt(phi), p = camPos(c, P.k);
@@ -493,8 +537,7 @@ export class Stage {
       m.scale.setScalar(0.4 + 0.6 * rk);
     }
     this.ringMat.opacity = rk;
-    this.shadowWant = true;
-    this.dirty = true;
+    this.shadowDirty = this.dirty = true;   // shadows move with the pieces every frame (a throttled map stepped visibly)
   }
 
   // ---------- theme ----------
@@ -518,13 +561,11 @@ export class Stage {
     this.applyLit();
     if (this.prog) {
       this.paperIn = unToneMap(p.sky);
-      this.sunDusk = new THREE.Color(SUN_DUSK);
-      this.warmIn = p.sunGold.clone().lerp(new THREE.Color(1, 1, 1), 0.3);
       this.grid.material.color.copy(p.line);
       this.ringMat.color.copy(p.accent);
       for (const g of this.cur.groups) if (g.ghost) g.ghost.material.color.copy(p.line);
       this.prog.last = null;
-      this.setProgress(this.prog.phi, { light: this.prog.light, cam: !this.controls.enabled });
+      this.setProgress(this.prog.phi, { cam: !this.controls.enabled });
     }
     this.dirty = true;
     this.kick();
@@ -537,7 +578,6 @@ export class Stage {
 
   applyLit() {
     if (!this.cur || !this.palette) return;
-    const k = easeInOut(this.litK);   // phase 6+ lights come up gently with the transition
     for (const g of this.cur.groups) if (g.mat === 'light' || g.mat === 'glass') this.applyEmissive(g);
     this.dirty = true;
   }
@@ -844,6 +884,13 @@ export class Stage {
       busy = this.dirty = true;
     }
     if (this.stepAnim(dt)) busy = this.dirty = this.shadowDirty = true;
+    if (this.fogTo) {   // fog distance eases to the new building's (frame-rate independent)
+      const f = this.scene.fog, a = 1 - Math.exp(-dt / 0.3);
+      f.near += (this.fogTo[0] - f.near) * a;
+      f.far += (this.fogTo[1] - f.far) * a;
+      if (Math.abs(f.far - this.fogTo[1]) < 0.5) { f.near = this.fogTo[0]; f.far = this.fogTo[1]; this.fogTo = null; }
+      busy = this.dirty = true;
+    }
     if (this.stepWalk(dt)) busy = true;
     if (this.stepReturn(dt)) busy = true;
     if (this.controls.enabled && this.controls.update(dt)) busy = this.dirty = true;
@@ -884,7 +931,7 @@ export class Stage {
       if (g.lines) g.lines.material.opacity = on ? 1 : (this.palette && this.palette.dark ? 0.4 : 0.5);
     }
     this.groundMat.colorWrite = !on;
-    this.contact.visible = !on && !!this.contactMat.map;
+    this.applyContact();
     this.sun.castShadow = !on;
     this.scene.background = on ? this.lineArt : this.palette.sky.clone();
     this.scene.fog.color.copy(on ? this.lineArt : this.palette.sky);
@@ -892,13 +939,8 @@ export class Stage {
     this.kick();
   }
 
-  /** still: the page has stopped moving the hero, so the shadow map catches up now (else at most every 150 ms). */
-  render(still = false) {
-    if (this.prog) {
-      const now = performance.now();
-      if (this.shadowWant && (still || !(now - (this.shadowAt || 0) < 150))) { this.shadowWant = false; this.shadowDirty = true; this.shadowAt = now; }
-      for (const m of this.rings) m.quaternion.copy(this.camera.quaternion);
-    }
+  render() {
+    if (this.prog) for (const m of this.rings) m.quaternion.copy(this.camera.quaternion);
     if (this.shadowDirty) { this.renderer.shadowMap.needsUpdate = true; this.shadowDirty = false; }
     this.renderer.render(this.scene, this.camera);
     this.dirty = false;
@@ -923,9 +965,8 @@ export class Stage {
     this.controls.dispose();
     for (const c of this.cache.values()) {
       c.root.traverse((o) => { o.geometry && o.geometry.dispose(); o.material && o.material.dispose(); });
-      for (const t of c.contactTex.values()) t.dispose();
+      for (const l of c.contact) l.mat.map?.dispose();
     }
-    this.contact.geometry.dispose(); this.contactMat.dispose();
     if (this.envTex) this.envTex.dispose();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onLost);
     this.renderer.dispose();

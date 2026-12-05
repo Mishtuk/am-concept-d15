@@ -1,6 +1,8 @@
 // Shared behaviour: theme button and switch, Colors panel, header menu, services panel, action bar, service-page rail.
 import { cleanTheme, cleanScheme, effectiveTheme, nextTheme, fabLabel, readPref, writePref } from './prefs.js';
 import './viewer.js';   // job photo viewer: opens on a click on any job photo (loads its data on first use)
+import './ba.js';       // before / after slider on job pages with both photos (round 3 N-R1)
+import './reveal.js';   // rule draw-on and photo clip-in on scroll (round 3 B-R4)
 
 const root = document.documentElement;
 const dark = matchMedia('(prefers-color-scheme: dark)');

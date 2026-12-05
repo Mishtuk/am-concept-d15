@@ -1,6 +1,6 @@
 // Projects: filter (radios, ?type=), photo count, hover phases. A click on a card opens the shared photo viewer (viewer.js).
 // Text comes from the page's own markup; nothing from the URL is ever shown.
-import { typeFromQuery, queryForType, matchesType, countLine, INITIAL, moreLabel, phaseSequence, HOVER_START_MS, HOVER_FIRST_MS, HOVER_STEP_MS } from './projects-core.js';
+import { typeFromQuery, queryForType, matchesType, countLine, INITIAL, gridLead, moreLabel, phaseSequence, HOVER_START_MS, HOVER_FIRST_MS, HOVER_STEP_MS } from './projects-core.js';
 import { loadJobData } from './job-data.js';
 import { hoverPlan, jobOf, phaseLine } from './viewer-core.js';
 
@@ -17,6 +17,11 @@ function apply(type, push) {
   const n = expanded ? match.length : Math.min(INITIAL, match.length);
   const show = new Set(match.slice(0, n));
   for (const li of items) li.hidden = !show.has(li);
+  match.slice(0, n).forEach((li, i) => {   // lead cards so the last row is never short (1100px and up, css .g-2x2 / .g-w2)
+    const c = gridLead(i, n);
+    li.classList.toggle('g-2x2', c === 'g-2x2'); li.classList.toggle('g-w2', c === 'g-w2');
+    for (const src of li.querySelectorAll('source')) src.sizes = c ? '(min-width: 1100px) 50vw, 100vw' : '(min-width: 1100px) 25vw, (min-width: 640px) 33vw, 50vw';
+  });
   countEl.textContent = countLine(n, match.length);
   more.hidden = n >= match.length;
   more.textContent = moreLabel(match.length);

@@ -66,6 +66,7 @@ a[href^="tel:"] { letter-spacing: .01em; }
   @view-transition { navigation: auto; }
   .site-head { view-transition-name: site-head; }
   .actionbar { view-transition-name: actionbar; }
+  ::view-transition-group(*) { animation-duration: 300ms; }   /* round 3 S-R10: a job card's photo morphs into the job page photo (inline view-transition-name p-<slug>) */
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; animation-timing-function: ease-out; }
   ::view-transition-group(site-head), ::view-transition-old(site-head), ::view-transition-new(site-head),
   ::view-transition-group(actionbar), ::view-transition-old(actionbar), ::view-transition-new(actionbar) { animation: none; }
@@ -188,7 +189,8 @@ a[href^="tel:"] { letter-spacing: .01em; }
 .sub-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
 .has-sub { position: relative; }
-.svc-panel { position: absolute; left: 0; top: calc(100% + 8px); z-index: 40; width: 22rem; max-width: calc(100vw - 2 * var(--gutter)); padding: .375rem; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-pop); }
+/* N-R7: the panel floats 8px under the header rule ((64px row - 48px button) / 2 + 1px rule + 8px) and its thumbnails line up with the word Services (button padding .75rem - panel padding .375rem - row padding .625rem - 1px border) */
+.svc-panel { position: absolute; left: calc(.75rem - .375rem - .625rem - 1px); top: calc(100% + (64px - var(--tap)) / 2 + 9px); z-index: 40; width: 22rem; max-width: calc(100vw - 2 * var(--gutter)); padding: .375rem; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-pop); }
 .svc-panel:not([hidden]) { animation: dd-in 140ms ease-out; }
 @keyframes dd-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .svc-panel:not([hidden]) { animation: none; } }
@@ -197,10 +199,11 @@ a[href^="tel:"] { letter-spacing: .01em; }
 .svc-panel img { display: block; width: 56px; height: 42px; object-fit: cover; border-radius: 4px; background: var(--bg2); }
 .svc-panel a strong { display: block; color: var(--text); font: 600 var(--step-0)/1.25 var(--font-body); }
 .svc-t > span { display: block; margin-top: 2px; color: var(--muted); font-size: var(--step--1); line-height: 1.4; }
-.svc-panel a:hover, .svc-panel a:focus-visible { background: var(--bg2); box-shadow: inset 3px 0 0 var(--accent); }
+.svc-panel a:hover, .svc-panel a:focus-visible { background: color-mix(in srgb, var(--accent) 9%, var(--bg2)); box-shadow: inset 3px 0 0 var(--accent); }   /* a touch of accent so the row still reads on the dark surfaces */
 .svc-panel a:focus-visible { outline-offset: -3px; }
 .svc-panel a:hover strong, .svc-panel a:focus-visible strong { color: var(--accent); }
-.svc-panel a[aria-current] strong::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: .5em; border-radius: 50%; background: var(--accent); vertical-align: .15em; }
+.nav .svc-panel a[aria-current] { position: relative; padding-right: 1.75rem; }
+.svc-panel a[aria-current]::after { content: ""; position: absolute; right: .875rem; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--accent); }   /* current page: a trailing dot, so the titles keep one left edge */
 .hdr-emerg { display: none; align-items: center; gap: .5rem; min-height: var(--tap); padding: 0 .25rem; color: var(--text); font: 600 .9375rem/1.2 var(--font-body); text-decoration: none; white-space: nowrap; }
 .hdr-emerg svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--accent); }
 .hdr-emerg:hover span { text-decoration: underline; text-underline-offset: .22em; }
@@ -221,10 +224,9 @@ a[href^="tel:"] { letter-spacing: .01em; }
 .menu-close::before { content: ""; flex: none; width: .95em; height: .95em; background: currentColor; -webkit-mask: var(--i-x) center/contain no-repeat; mask: var(--i-x) center/contain no-repeat; }
 .menu-dialog nav { max-width: 36rem; margin-inline: auto; }
 .menu-dialog nav > ul > li > a, .menu-group > span { display: flex; align-items: center; min-height: 56px; border-bottom: 1px solid var(--line); font: 600 var(--step-1)/1.2 var(--font-body); text-decoration: none; color: var(--text); }
-.menu-group > span { color: var(--muted); font: 600 var(--step--1)/1.3 var(--font-body); letter-spacing: 0; text-transform: none; }
+.menu-group > span { align-items: flex-end; min-height: 44px; padding-bottom: .375rem; border-bottom: 0; color: var(--muted); font: 600 var(--step--1)/1.3 var(--font-body); letter-spacing: 0; text-transform: none; }   /* a group label, not a row */
 .menu-group ul a { display: flex; align-items: center; min-height: var(--tap); padding-left: var(--s-3); border-bottom: 1px solid var(--line); text-decoration: none; color: var(--text); font-weight: 600; }
-.menu-dialog a[aria-current] { position: relative; }
-.menu-dialog a[aria-current]:not(.btn)::before { content: ""; position: absolute; left: -16px; top: 12px; bottom: 12px; width: 3px; background: var(--accent); }
+.menu-dialog nav > ul a[aria-current] { padding-left: var(--s-3); box-shadow: inset 3px 0 0 var(--accent); }   /* the current page marker sits inside the row, not on the screen edge */
 .menu-dialog .btn[aria-current] { box-shadow: none; }
 .menu-actions { display: grid; gap: var(--s-1); margin-top: var(--s-4); }
 .menu-apply { display: flex; align-items: center; justify-content: center; min-height: var(--tap); color: var(--text); font-weight: 600; text-underline-offset: .22em; }
@@ -927,7 +929,7 @@ html:not(.js) .filter, html:not(.js) .count { display: none; }
 .menu-2.rs-wrap { padding-bottom: var(--s-5); }
 .menu-2 .sticky-nav { position: static; }
 @media (min-width: 820px) { #look-after .still { position: sticky; top: 8rem; align-self: start; } }
-@media (min-width: 900px) { .jump-m { display: none; } .menu-2 .sticky-nav { position: sticky; } .menu-2 > .side { align-self: stretch; } }
+@media (min-width: 900px) { .menu-2 .sticky-nav { position: sticky; } .menu-2 > .side { align-self: stretch; } }
 .req .bid-grid { padding-top: var(--section); }
 .page-features .sec-tight { padding-top: var(--section); }
 @media (max-width: 819px) { .bid .head-split .scene { display: none; } }
@@ -1074,13 +1076,29 @@ dialog.bv[open] { display: block; animation: fade 150ms ease-out; }
 .reel-ext { flex: none; }
 .reel:has(.reel-link:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
 .reel-link:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-/* Home: a snapping row, Previous / Next under it (the buttons show only with JS) */
-.reels-scroll { display: flex; gap: var(--s-2); overflow-x: auto; scroll-snap-type: x mandatory; padding-block: 6px 12px; overscroll-behavior-x: contain; scrollbar-width: thin; }
+/* Home news slider (js/reels.js): without script a plain scroll-snap row with a native scrollbar; with script (.js) a drag slider that loops, no scrollbar, no buttons, one dot
+   per slide. One card is 78% of the width on phones (the next peeks in), about 3.2 / 4.5 cards from 820 / 1100px. The 6px padding keeps focus rings inside the clip. */
+.reels-view { margin-inline: -6px; padding: 6px 6px 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin; --reel-gap: var(--s-2); --reel-w: 78%; }
+.reels-view:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.reels-scroll { display: flex; gap: var(--reel-gap); margin: 0; }
 .reels-scroll .reel { flex: 0 0 min(72vw, 17rem); scroll-snap-align: start; }
-.reels-ctl { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-top: var(--s-1); }
-.reels-ctl .btn { font-size: var(--step--1); padding-inline: .875rem; }
-.reels-ctl[hidden], .reels-ctl [hidden] { display: none; }
-.reels-ctl [aria-disabled="true"] { opacity: .45; cursor: default; }
+@media (min-width: 640px) { .reels-view { --reel-w: 41%; } }
+@media (min-width: 820px) { .reels-view { --reel-gap: var(--s-3); --reel-w: calc((100% - 3 * var(--reel-gap)) / 3.2); } }
+@media (min-width: 1100px) { .reels-view { --reel-w: calc((100% - 4 * var(--reel-gap)) / 4.5); } }
+.js .reels-view { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-snap-type: none; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.js .reels-view::-webkit-scrollbar { display: none; }   /* overflow auto keeps it a scroll container; the script holds scrollLeft at 0 and moves the slides itself */
+.js .reels-view.is-dragging { cursor: grabbing; }
+.js .reels-scroll { display: grid; grid-template-columns: 100%; }   /* every slide in the same cell; the script slides each one sideways and wraps it round, so there is never a rewind */
+.js .reels-scroll .reel { grid-area: 1 / 1; width: var(--reel-w); flex: none; will-change: transform; }
+.js .reels-scroll img { -webkit-user-drag: none; }
+.reels-dots { display: flex; justify-content: center; margin-top: var(--s-1); }
+.reels-dots[hidden] { display: none; }
+.reels-dots button { flex: 0 1 48px; min-width: 0; height: 48px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }   /* 48px targets (shrinks a little on phones to fit eight) */
+.reels-dots button::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--text); box-sizing: border-box; transition: background-color 200ms; }
+.reels-dots button[aria-current="true"]::before { background: var(--text); }
+.reels-dots button:hover::before { background: var(--muted); }
+.reels-dots button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { .reels-dots button::before { transition: none; } }
 
 /* Job log table (refine-2 7.7): Home 6 rows, Projects all; one component */
 .joblog { width: 100%; border-collapse: collapse; margin-top: var(--s-3); font-variant-numeric: tabular-nums lining-nums; }
@@ -1088,7 +1106,8 @@ dialog.bv[open] { display: block; animation: fade 150ms ease-out; }
 .joblog caption { caption-side: bottom; text-align: left; padding-top: var(--s-2); color: var(--muted); font-size: var(--step--1); }
 .joblog th { text-align: left; font: 600 var(--step--1)/1.3 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--muted); padding: 0 var(--s-3) var(--s-1) 0; border-bottom: 2px solid var(--text); }
 .joblog td { padding: var(--s-2) var(--s-3) var(--s-2) 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
-.joblog td:first-child, .jl-status { font: 400 var(--label)/1.3 var(--font-mono); letter-spacing: .04em; text-transform: none; }
+.joblog td:first-child { font: 400 var(--label)/1.3 var(--font-mono); letter-spacing: .04em; text-transform: none; }
+.jl-status { font: 600 var(--step--1)/1.3 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--muted); }   /* S-R4: the date is the only mono column */
 .joblog td:first-child, .jl-status { white-space: nowrap; }
 .joblog-wrap { container-type: inline-size; }
 @container (max-width: 40rem) {   /* stacked rows: a container query in rem, so 200% text stacks too instead of pushing the page wider */
@@ -1112,7 +1131,7 @@ dialog.bv[open] { display: block; animation: fade 150ms ease-out; }
 .areas caption { caption-side: bottom; text-align: left; padding-top: var(--s-2); color: var(--muted); font-size: var(--step--1); }
 .areas th { text-align: left; font: 600 var(--step--1)/1.3 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--muted); padding: 0 var(--s-3) var(--s-1) 0; border-bottom: 2px solid var(--text); vertical-align: bottom; }
 .areas td { padding: var(--s-1) var(--s-3) var(--s-1) 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
-.areas td:first-child { font: 400 var(--label)/1.3 var(--font-mono); letter-spacing: .04em; white-space: nowrap; }
+.areas td:first-child { font-weight: 600; white-space: nowrap; }   /* N-R5: the full state name, body type */
 .areas td:first-child a { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); font-weight: 600; }
 .areas td:nth-child(2) { white-space: nowrap; }
 @media (max-width: 639px) { .areas td, .areas th { overflow-wrap: anywhere; } }
@@ -1169,7 +1188,7 @@ dialog.bv[open] { display: block; animation: fade 150ms ease-out; }
 .team .tag { color: var(--muted); white-space: normal; }
 .team li > p { margin-top: .125rem; }
 .tm-frame { position: relative; display: grid; place-items: center; overflow: hidden; background: var(--bg2); border: 1px solid var(--line); }
-.tm-mark { position: absolute; inset: 0; background: var(--accent); opacity: .22; -webkit-mask: url(/am-concept-d15/media/brand/nmboc-mark-blue.webp) center / 70% no-repeat; mask: url(/am-concept-d15/media/brand/nmboc-mark-blue.webp) center / 70% no-repeat; }
+.tm-mark { display: none; }   /* S-R8: initials only, no watermark behind them */
 .tm-ini { position: relative; font: 600 var(--step-1)/1 var(--font-display); letter-spacing: -.01em; color: var(--muted); }
 .tm-cap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* "Photo to come" stays in the markup for the record, not on screen */
 /* Retail we serve: image tiles with the label under each */
@@ -1189,6 +1208,7 @@ dialog.bv[open] { display: block; animation: fade 150ms ease-out; }
 .careers-band .head-photo .frame { width: 100%; }
 .careers-band .head-photo .frame::before { display: none; }
 @media (min-width: 820px) { .careers-band .head-photo .frame { aspect-ratio: 21 / 9; max-height: 460px; } .careers-band .panel { width: min(100% - 2 * var(--gutter), 52rem); } }
+@media (min-width: 1100px) { .careers-band .head-photo .frame { aspect-ratio: auto; max-height: none; height: min(64svh, 580px); } }   /* S-R1: the photo is over 55% of the first view */
 .careers-band .panel { z-index: 3; }
 .careers-band .panel .lede { margin-top: var(--s-2); }
 .careers-band .panel dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2) var(--s-4); margin-top: var(--s-3); }
@@ -1200,7 +1220,7 @@ dialog.bv[open] { display: block; animation: fade 150ms ease-out; }
 .next-steps { counter-reset: n; display: grid; gap: var(--s-1); }
 .next-steps li { counter-increment: n; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: var(--s-1); }
 .next-steps li::before { content: counter(n); color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
-.careers-band .slide img { object-position: 50% 30%; }
+.careers-band .slide img[src*="maint-cabinet-repair"] { object-position: 50% 16%; }   /* round 3 S-R1: the technician's head and shoulders stay in the wide band */
 
 /* round 3 S2: native selects get the same chevron as the FAQ rows (drawn by a wrapper, so it follows the text colour) */
 .select { position: relative; display: block; }
@@ -1221,3 +1241,35 @@ dialog.bv[open] { display: block; animation: fade 150ms ease-out; }
 .pull, .statement, .lede, .line-end .big { overflow-wrap: anywhere; }
 @media (max-width: 639px) { .ledger > li { grid-template-columns: min(7rem, 22%) minmax(0, 1fr); gap: var(--s-2) var(--s-3); } }
 @media (max-width: 639px) { .rail-phone { font-size: var(--step-2); } }
+
+/* round 3 B-R1: Retail build-outs on the rail pattern: five phases in one row of equal cells (cols 5-12), photos 4-up under a split head */
+#phases .phase-links { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--s-3); }
+@media (min-width: 820px) { #phases .phase-links { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.rs-photos { padding-block: var(--s-5) var(--s-4); border-top: 1px solid var(--line); }
+.photo4 { margin-block: var(--s-4) var(--s-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 820px) { .photo4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.rs-wrap:has(+ .rs-photos) { padding-bottom: 0; }
+
+/* round 3 S-R5: facts at one size. Home: four equal cells with hairline rules; About: three on one row at 1100+ */
+:root { --fact: clamp(1.75rem, 2.8vw, 2.25rem); }
+.facts-band .facts dd, .facts-band .facts dd.word { font-size: var(--fact); line-height: 1.15; }
+.facts-band .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.facts-band .facts > div { padding-top: var(--s-2); border-top: 1px solid var(--band-line, var(--line)); }
+@media (min-width: 1100px) { .facts-band .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; } .facts-band .facts > div { padding: 0 var(--s-3); border-top: 0; border-left: 1px solid var(--band-line, var(--line)); } .facts-band .facts > div:first-child { padding-left: 0; border-left: 0; } }
+.about-hero .facts dd { font-size: calc(var(--fact) * .8); line-height: 1.2; }
+@media (min-width: 1100px) { .about-hero .facts { flex-wrap: nowrap; } }
+.facts-band .rail-head > h2::before { display: none; }   /* marks stay at four per page (audit N2) */
+
+/* round 3 S-R2: seven phases on the rail (number, name, sentence, link in cols 5-12); gallery thumbnails never carry brackets (N4) */
+.rail-body.spine { margin-top: 0; }
+@media (min-width: 820px) { .rail-body.spine li > div { grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto; } }
+.photo3 .frame::before, .photo4 .frame::before, .serve .frame::before, .models .frame::before { display: none; }
+.offset-text h3 { margin: var(--s-4) 0 var(--s-1); }
+
+/* round 3 N-R2: Projects lead card (js adds .g-2x2 / .g-w2 so the grid has no holes) */
+@media (min-width: 1100px) {
+  .gallery { grid-auto-flow: dense; }
+  .gallery > .g-2x2 { grid-column: span 2; grid-row: span 2; }
+  .gallery > .g-w2 { grid-column: span 2; }
+  .gallery > .g-w2 .frame { aspect-ratio: 2 / 1; }
+}

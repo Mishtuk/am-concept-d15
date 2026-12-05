@@ -9,10 +9,6 @@ export const SCENE_VARS = {
   accent: ['--tour-accent', '#c8742c'],
   glass: ['--tour-glass', '#9fb7c9'],
   line: ['--tour-line', '#2b3440'],
-  // Home hero light ramp (hero-r3 section 11): physics, not brand, so every palette inherits the Harbor Navy values
-  sunGold: ['--tour-sun-gold', '#FFD3A1'],
-  skyGold: ['--tour-sky-gold', '#EFE6DB'],
-  skyDusk: ['--tour-sky-dusk', '#8E9DB2'],
 };
 
 let probe;
@@ -51,9 +47,6 @@ export function readPalette() {
     accent: base.accent,
     glass: base.glass,
     line: base.line,
-    sunGold: base.sunGold,
-    skyGold: base.skyGold,
-    skyDusk: base.skyDusk,
     concrete: mix(base.wall, base.ground, 0.55),
     asphalt: dark ? mix(base.ground, base.sky, 0.45) : mix(base.ground, base.line, 0.38),
     earth: mix(mix(base.ground, base.accent, 0.2), base.line, 0.14),

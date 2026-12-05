@@ -26,9 +26,11 @@ export function brandView(slug, brands, work) {
     name: String(j.name), href: safeJobPath(j.path), line: jobLine({ month: j.month, photos: Array.isArray(j.photos) ? j.photos : [] }),
     slugs: (Array.isArray(j.photos) ? j.photos : []).filter((s) => typeof s === 'string'),
   })).filter((j) => j.href && j.slugs.length);
+  const extra = (Array.isArray(w.extras) ? w.extras : []).filter((s) => typeof s === 'string');
   return {
+    extra: extra.length ? { name: `More ${b.name} photos from NMBOC`, slugs: extra, line: `${extra.length} ${extra.length === 1 ? 'photo' : 'photos'}` } : null,
     name: b.name, logo: safeLogo(b.file), width: +b.width || 0, height: +b.height || 0, nameLabel: b.nameLabel === true,
     url: safeUrl(b.url), page: safeBrandPath(w.page), jobs,
-    empty: jobs.length ? '' : `No job photos for ${b.name} on this site yet.`,
+    empty: jobs.length || extra.length ? '' : `No job photos for ${b.name} on this site yet.`,
   };
 }

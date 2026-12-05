@@ -55,7 +55,7 @@ function build() {
 
 function jobCards(v, d) {
   const ul = el('ul', 'bv-grid');
-  for (const j of v.jobs) {
+  for (const j of v.extra ? [...v.jobs, { ...v.extra, href: null }] : v.jobs) {
     const photos = j.slugs.map((s) => d.index.photos.get(s)).filter(Boolean);
     if (!photos.length) continue;
     const li = el('li', 'bv-card fig slides slides--hover');
@@ -77,7 +77,7 @@ function jobCards(v, d) {
       track.append(s);
     });
     vp.append(track); frame.append(vp);
-    const h3 = el('h3', 'bv-card-t'); const a = el('a'); a.href = safeHref(j.href); a.textContent = j.name; h3.append(a);
+    const h3 = el('h3', 'bv-card-t'); if (j.href) { const a = el('a'); a.href = safeHref(j.href); a.textContent = j.name; h3.append(a); } else h3.textContent = j.name;   // the gallery card has no job page
     const line = el('p', 'label', j.line);
     const view = el('button', 'btn btn-2 bv-view', 'View photos'); view.type = 'button';
     view.setAttribute('aria-label', `View photos: ${j.name}`);

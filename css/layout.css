@@ -51,7 +51,36 @@
 .split-head + * { margin-top: var(--s-4); }
 
 /* the dimension-line mark sits on rail headings only: at most four per page (audit N2) */
-main .rail-head > h2::before { content: ""; display: block; width: 4.5rem; height: 12px; margin-bottom: var(--s-1); border-inline: 2px solid var(--signal, var(--accent)); background: linear-gradient(var(--signal, var(--accent)), var(--signal, var(--accent))) center/100% 2px no-repeat; }
+main .rail-head > h2::before { content: ""; display: block; width: 4.5rem; height: 12px; margin-bottom: var(--s-1); border-inline: 2px solid var(--signal, var(--accent)); background: linear-gradient(var(--signal, var(--accent)), var(--signal, var(--accent))) left center/100% 2px no-repeat; }
 
 /* full-bleed figure helper (tour stage, careers band) */
 .bleed { width: 100vw; margin-left: calc(50% - 50vw); }
+
+/* round 3 B-R4: reveal on scroll (js/reveal.js adds .rv below the fold, .in when seen; absent under reduced motion, so nothing is hidden) */
+.rv.rail-head > h2::before { background-size: 0 2px; transition: background-size 700ms cubic-bezier(.2, .7, .2, 1); }
+.rv.in.rail-head > h2::before { background-size: 100% 2px; }
+.rv:not(.rail-head) { opacity: 0; clip-path: inset(8% 0 0 0); transition: opacity 600ms ease-out, clip-path 700ms cubic-bezier(.2, .7, .2, 1); }
+.rv.in:not(.rail-head) { opacity: 1; clip-path: inset(-1rem); }   /* negative inset: focus rings and brackets are never clipped once shown */
+@media (prefers-reduced-motion: reduce) { .rv.rail-head > h2::before, .rv:not(.rail-head) { transition: none; background-size: 100% 2px; opacity: 1; clip-path: none; } }
+
+/* round 3 N-R6: home spine. The hero's timeline carries on down the page: a 2px --accent line in the left gutter of the
+   rail sections ("Three ways" to the closer) and a 10px dot level with each rail H2 (four dots, filled like the hero's done
+   pips). It runs in the gutter only, so it never crosses text or photos; it breaks over the brands, news and careers
+   sections (the careers photo bleeds to the edge). Drawn by scroll where view() timelines exist, else static; static under
+   reduced motion; none under 820px. Band sections re-map --accent, so it is the same token there and in dark. */
+@media (min-width: 820px) {
+  .home-spine > .rail { position: relative; --spine-x: calc(var(--gutter) / -2); }
+  .home-spine > .rail::before { content: ""; position: absolute; left: calc(var(--spine-x) - 1px); top: calc(-1 * var(--section)); bottom: calc(-1 * var(--section)); width: 2px; background: var(--accent); transform-origin: top; pointer-events: none; }
+  #services.home-spine > .rail::before { top: calc(12px + var(--s-1) + var(--step-2) * .56); }   /* starts at the first dot */
+  .facts-band.home-spine > .rail::before { -webkit-mask: linear-gradient(#000 calc(100% - 6rem), transparent); mask: linear-gradient(#000 calc(100% - 6rem), transparent); }
+  .closer.home-spine > .rail::before { bottom: auto; height: calc(var(--section) + 12px + var(--s-1) + var(--step-3) * .56); -webkit-mask: linear-gradient(transparent, #000 4rem); mask: linear-gradient(transparent, #000 4rem); }   /* resumes and ends at the last dot */
+  .home-spine .rail-head > h2 { position: relative; }
+  .home-spine .rail-head > h2::after { content: ""; position: absolute; left: calc(var(--spine-x) - 5px); top: calc(var(--spine-mk, 12px + var(--s-1)) + .56em - 5px); width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .facts-band .rail-head > h2 { --spine-mk: 0px; }   /* this H2 has no dimension mark */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {   /* the tip follows 60% down the screen */
+      .home-spine > .rail::before { animation: spine-draw linear both; animation-timeline: view(); animation-range: cover 40vh cover calc(100% - 60vh); }
+    }
+  }
+}
+@keyframes spine-draw { from { transform: scaleY(0); } }

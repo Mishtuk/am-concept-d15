@@ -9,7 +9,7 @@ export const LEAVE = 0.5;       // s, one piece sinking out
 export const STEP = 0.14;       // s between the ranks that change (ground, steel, walls, roof, glass, fixtures)
 export const LEAD = 0.3;        // s before the first group enters on a phase change (leavers start at once)
 export const MAX_PHASE = 1.6;   // s, the whole staged entry at most
-export const SWAP_LEAD = 0.2;   // s before the new building starts rising (the old one is mostly gone)
+export const SWAP_LEAD = 0.05;  // s before the new building starts rising: it crossfades with the old one, so the frame never empties (owner 2026-12-04: no exposure dip)
 export const SWAP_STEP = 0.04;
 
 const RANK = { ground: 0, earth: 0, asphalt: 0, concrete: 0, stripe: 0, floor: 0, steel: 1, line: 1, wall: 2, ghost: 2, wood: 2, tree: 2, foliage: 2,
@@ -46,7 +46,7 @@ export function enterDelay(mat, swap = false, order = null) {
 
 // New-piece highlight: once a group has landed its accent glow rises briefly, then eases out. One rise and one fall per
 // piece (well under 3 changes a second, no flashing); none under reduced motion.
-export const GLOW_RISE = 0.15;   // s
+export const GLOW_RISE = 0.35;   // s (a gentle rise: the highlight is a tint, never a flash)
 export const GLOW_DUR = 1.2;     // s, the ease-out
 export const GLOW_PEAK = { light: 0.55, dark: 0.7 };
 
@@ -92,12 +92,13 @@ export function lerpAngle(a, b, k) {
 export const smooth = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
 
 /** Solid share of a group at phase position phi: rises over the last three quarters before its phase (lower ranks first),
- *  sinks out as the next phase starts. Context (from 0) is always 1; walk-only pieces never show on the hero. */
+ *  fades out once the next phase's base pieces are in (a crossfade, never a gap: owner 2026-12-04). Context (from 0) is
+ *  always 1; walk-only pieces never show on the hero. */
 export function groupT(g, phi) {
   if (g.view === 'walk') return 0;
   if (g.from === 0) return 1;
   let t = smooth((phi - (g.from - 0.75 + 0.08 * rank(g.mat))) / 0.3);
-  if (g.to < 7) t *= 1 - smooth((phi - (g.to + 0.25)) / 0.15);
+  if (g.to < 7) t *= 1 - smooth((phi - (g.to + 0.5)) / 0.3);
   return t;
 }
 
@@ -150,18 +151,10 @@ export function camPos({ az, el, dist, tgt }, k = 1) {
   return [tgt[0] + r * Math.cos(e) * Math.sin(a), tgt[1] + r * Math.sin(e), tgt[2] + r * Math.cos(e) * Math.cos(a)];
 }
 
-/** Light at phi (section 11): drawing, site daylight, golden hour, blue hour. Every value is a slow function of phi. */
+/** Light at phi. Owner 2026-12-04: one steady rig for every phase (no time-of-day ramp), so only two values move:
+ *  draw (flat drawing light until about 0.2, the daylight rig by 1) and lit (a soft interior glow from opening day). */
 export function lightAt(phi) {
-  const draw = 1 - smooth((phi - 0.3) / 0.55);   // flat drawing light until about 0.3, daylight by 0.85
-  const gold = smooth((phi - 5.5) / 0.8);
-  const dusk = smooth((phi - 6.3) / 0.7);
-  return {
-    draw, gold, dusk,
-    skyGold: 0.15 * gold * (1 - dusk), skyDusk: 0.45 * dusk,
-    sunEl: 52 - 36 * gold - 10 * dusk,                    // degrees
-    sunK: (1 - draw) * (1 - 0.15 * gold - 0.5 * dusk),   // share of the theme's day intensity (2.6, 2.2 at gold, 0.9 at dusk)
-    lit: gold,                                           // interior and lot lights
-  };
+  return { draw: 1 - smooth((phi - 0.2) / 0.8), lit: smooth((phi - 5.5) / 0.8) };
 }
 
 /** One damped step of the scroll position (0.12 s time constant, at most 3 phases a second). */

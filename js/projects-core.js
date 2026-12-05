@@ -15,7 +15,9 @@ export const queryForType = (t) => (t === 'all' || !TYPES.includes(t) ? '' : `?t
 
 export const matchesType = (type, cat) => type === 'all' || (CAT[type] || type) === cat;
 
-export const INITIAL = 16;   // photos shown before "Show all"
+export const INITIAL = 17;   // photos shown before "Show all" (17 + a 2x2 lead card = five full rows of four)
+/** Four-up grids with no short last row (round 3 N-R2, B-R2): n % 4 == 1 gives the first card 2x2, 2 gives cards 1 and 4 two columns, 3 gives card 1 two columns. */
+export const gridLead = (i, n) => { if (n < 5) return ''; const r = n % 4; return r === 1 && i === 0 ? 'g-2x2' : (r === 2 && (i === 0 || i === 3)) || (r === 3 && i === 0) ? 'g-w2' : ''; };
 export const countLine = (n, total = n) => (n === total ? `Showing ${n} ${n === 1 ? 'photo' : 'photos'}` : `Showing ${n} of ${total} photos`);
 export const moreLabel = (total) => `Show all ${total} photos`;
 
