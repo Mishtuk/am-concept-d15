@@ -8,7 +8,7 @@ import * as inline from './buildings/inline.js';
 import * as pad from './buildings/pad.js';
 import * as hq from './buildings/hq.js';
 import { easeInOut, shownIn, enterDelay, stepToward, pose, stagger, glowAt, ENTER, GLOW_PEAK, GLOW_RISE, GLOW_DUR, RETURN_WAIT, RETURN_DUR, lerpAngle,
-  groupT, groupHL, cameraAt, camPos, lightAt, smooth } from './transition.js';
+  groupT, groupHL, cameraAt, camPos, lightAt, smooth, rank } from './transition.js';
 
 export const BUILDINGS = { A: anchor, B: inline, C: pad, D: hq };
 
@@ -26,6 +26,15 @@ const PAD = 8;   // metres of contact-shadow texture around a building's bounds
 // every building and every phase, on the tour and the Home hero alike; only the theme changes its intensities.
 const SURF = { glass: { roughness: 0.15, metalness: 0.1 }, steel: { roughness: 0.45, metalness: 0.6 } };
 const SURF_DEFAULT = { roughness: 0.85, metalness: 0 };
+// Faces always sit a hair behind their own edge lines (no edge z-fighting while the camera moves).
+const OFFSET = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
+// Draw order, fixed so it never depends on camera distance (a re-sort as the camera moved swapped overlapping pieces):
+// opaque pass, then lot paint, contact shadows, edge lines, drawing lines, pieces fading out, pieces fading in, rings.
+const ORDER = { paint: 0.9, contact: 1, lines: 1.1, ghost: 1.2, out: 2, in: 3, ring: 5 };
+// A fading piece writes its depth in a colourless pre-pass right before its own colour pass: it hides its own back
+// pieces at every opacity, and everything drawn before it (lines, other fading pieces) shows through by its opacity.
+// (Was: depth on only past half opacity, a one-frame pop of everything behind the piece.)
+const PREPASS = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, ...OFFSET });
 const SUN_EL = (32 * Math.PI) / 180, SUN_AZ = (225 * Math.PI) / 180;   // compass azimuth, north = -z: low from the front-left
 const SUN_DIR = [Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)];
 const SUN_DAY = 0xfff4e5, SUN_DUSK = 0xc9d6ea;
@@ -51,6 +60,24 @@ function bakeContact([x0, x1, z0, z1], pads) {
     g.fillRect((-p.w * k) / 2, (-p.d * k) / 2, p.w * k, p.d * k);
   }
   return new THREE.CanvasTexture(c);
+}
+
+// Lot markings: white rectangles on black (an alpha map), mipmapped and anisotropic so thin lines stay steady in motion.
+function bakePaint({ rects, bounds: [x0, x1, z0, z1] }, aniso) {
+  const k = Math.min(16, 4096 / Math.max(x1 - x0, z1 - z0));
+  const c = document.createElement('canvas');
+  c.width = Math.ceil((x1 - x0) * k); c.height = Math.ceil((z1 - z0) * k);
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#fff';
+  for (const r of rects) {
+    g.setTransform(k, 0, 0, k, (r.x - x0) * k, (r.z - z0) * k);
+    g.rotate(-r.ry);
+    g.fillRect(-r.w / 2, -r.d / 2, r.w, r.d);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = aniso;
+  return t;
 }
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -84,7 +111,24 @@ function unToneMap(col) {
   for (let i = 0; i < 40; i++) { const o = neutral(c); c = c.map((v, j) => Math.max(0, v + (t[j] - o[j]))); }
   return new THREE.Color(c[0], c[1], c[2]);
 }
-const PROG_GHOST = { day: 0.12, draw: 0.9 };   // hero: line strength of the finished-store drawing (drawing -> ghost)
+const PROG_GHOST = { day: 0.12, draw: 0.9 };
+// Phase 7 care visit (owner 2026-12-05: "a little guy in a truck ... a little handyman that will come and fix the store,
+// just walking in"). Hero: driven by phi (van 6.3-6.7, walk 6.7-6.97, so scrolling back reverses it); tour: plays once.
+const CARE_DUR = 7;   // s on the tour
+const careHero = (phi) => ({ van: smooth((phi - 6.3) / 0.4), man: clamp((phi - 6.7) / 0.27, 0, 1), vanIn: smooth((phi - 6.24) / 0.1), manIn: smooth((phi - 6.66) / 0.05) });
+const careTour = (k) => ({ van: smooth(k / 0.55), man: clamp((k - 0.62) / 0.38, 0, 1), vanIn: 1, manIn: smooth((k - 0.6) / 0.03) });
+
+// The NMBOC wordmark for the van's sides: the site's own SVG drawn once into a canvas (blue on a light van, white on dark).
+function wordmark(dark, done) {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 562;
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const img = new Image();
+  img.onload = () => { c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); t.needsUpdate = true; done(); };
+  img.src = `/am-concept-d15/media/brand/nmboc-wordmark-${dark ? 'white' : 'blue'}.svg`;
+  return t;
+}   // hero: line strength of the finished-store drawing (drawing -> ghost)
 
 export class Stage {
   constructor(canvas, { reduced = false, compact = false, shift, onFrame, onFail, antialias = true } = {}) {
@@ -148,7 +192,7 @@ export class Stage {
     this.amb = new THREE.AmbientLight(0xffffff, 0.35);
     this.scene.add(this.hemi, this.sun, this.sun.target, this.amb);
 
-    this.groundMat = new THREE.MeshStandardMaterial(SURF_DEFAULT);
+    this.groundMat = new THREE.MeshStandardMaterial({ ...SURF_DEFAULT, ...OFFSET });   // same offset as the pieces on it
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), this.groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.02;
@@ -192,10 +236,21 @@ export class Stage {
       const res = b.finish();
       const root = new THREE.Group();
       root.rotation.y = mod.config.yaw || 0;   // HQ: yawed off the world axes (no real orientation)
+      res.groups.forEach((g, i) => { g.order = (rank(g.mat) * 100 + i) / 1e4; });   // within a pass: build rank, then build order
       for (const g of res.groups) {
-        g.material = new THREE.MeshStandardMaterial(SURF[g.mat] || SURF_DEFAULT);
+        g.material = new THREE.MeshStandardMaterial({ ...(SURF[g.mat] || SURF_DEFAULT), ...OFFSET });
         g.mesh.material = g.material;
-        if (g.lines) g.lines.material = new THREE.LineBasicMaterial({ transparent: true, depthWrite: false });
+        if (g.paint) {   // always blended, never writes depth, drawn just over the asphalt
+          Object.assign(g.material, { alphaMap: bakePaint(g.paint, this.renderer.capabilities.getMaxAnisotropy()), transparent: true, depthWrite: false, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+          g.mesh.renderOrder = ORDER.paint;
+        } else {
+          g.pre = new THREE.Mesh(g.mesh.geometry, PREPASS);
+          g.pre.visible = false;
+          g.mesh.add(g.pre);
+        }
+        // edges write depth, so a fading piece drawn after them covers only the edges behind it (and by its opacity), never
+        // one in front of it (that covering lifted the moment the piece turned opaque: a visible jump)
+        if (g.lines) { g.lines.material = new THREE.LineBasicMaterial({ transparent: true }); g.lines.renderOrder = ORDER.lines; }
         if (g.mesh.castShadow) g.mesh.customDepthMaterial = shadowDepth();   // a fading piece casts a fading shadow
         g.t = 0; g.target = 0; g.hl = 0; g.hlTarget = 0; g.delay = 0; g.dir = 1;
         g.mesh.visible = false;
@@ -209,12 +264,26 @@ export class Stage {
         const mesh = new THREE.Mesh(this.contactGeo, mat);
         mesh.position.set((x0 + x1) / 2, 0.07, (z0 + z1) / 2);
         mesh.scale.set(x1 - x0 + 2 * PAD, 1, z1 - z0 + 2 * PAD);
-        mesh.renderOrder = 1;
+        mesh.renderOrder = ORDER.contact;
         mesh.visible = false;
         root.add(mesh);
         return { ...l, mesh, mat, k: 0, target: 0, delay: 0 };
       });
-      this.cache.set(id, { id, config: mod.config, root, contact, ...res });
+      const curves = {};
+      for (const [k, pts] of Object.entries(res.paths || {})) curves[k] = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+      const van = res.groups.find((g) => g.move === 'van' && g.mat === 'wall' && g.lines);
+      if (van) {   // wordmark on both sides, a child of the body so it moves and grows with it
+        van.logo = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+        const geo = new THREE.PlaneGeometry(2.4, 2.4 * 562 / 1024);
+        for (const sx of [-1, 1]) {
+          const m = new THREE.Mesh(geo, van.logo);
+          m.position.set(sx * 1.012, 1.62, -0.55);
+          m.rotation.y = sx * Math.PI / 2;
+          m.renderOrder = ORDER.in + 0.5;
+          van.mesh.add(m);
+        }
+      }
+      this.cache.set(id, { id, config: mod.config, root, contact, curves, careK: 0, ...res });
     }
     return this.cache.get(id);
   }
@@ -333,9 +402,27 @@ export class Stage {
     }
     this.litTarget = this.phase >= 6 ? 1 : 0;
     if (instant) this.litK = this.litTarget;
+    if (this.cur.curves.van && (instant || this.reduced)) { this.cur.careK = this.phase === 7 ? 1 : 0; this.placeCare(this.cur, careTour(this.cur.careK)); }
     this.applyContact();
     this.applyLit();
-    this.anim = !instant || this.leaving.size > 0;
+    this.anim = !instant || this.leaving.size > 0 || (this.phase === 7 && this.cur.careK < 1);
+    this.dirty = this.shadowDirty = true;
+  }
+
+  /** Van and handyman along their paths. c: { van, man } path shares 0..1, vanIn / manIn: how far each has appeared. */
+  placeCare(b, c) {
+    for (const g of b.groups) {
+      if (!g.move) continue;
+      const curve = b.curves[g.move], u = easeInOut(c[g.move]);
+      const p = curve.getPointAt(u), d = curve.getTangentAt(Math.min(u, 0.999));
+      g.mesh.position.x = p.x; g.mesh.position.z = p.z;
+      g.mesh.rotation.y = Math.atan2(d.x, d.z);
+      const appear = g.move === 'van' ? c.vanIn : c.manIn;
+      const ps = pose(g.anim, g.t, g.dir);
+      g.mesh.scale.y = Math.max(0.03, (g.t < 0.999 ? ps.scaleY : 1) * appear);
+      g.mesh.visible = g.t > 0.002 && appear > 0.002;
+      if (g.logo) g.logo.opacity = ps.opacity * appear;
+    }
     this.dirty = this.shadowDirty = true;
   }
 
@@ -344,16 +431,19 @@ export class Stage {
     const ps = pose(g.anim, t, g.dir);
     const k = ps.opacity;
     g.mesh.visible = t > 0.002;
-    const mid = t < 0.999;
-    if (g.material.transparent !== mid) { g.material.transparent = mid; g.material.needsUpdate = true; }
+    const mid = t < 0.999 && k < 1;   // a spreading piece stays opaque
     g.material.opacity = k;
-    if (g.mesh.customDepthMaterial) g.mesh.customDepthMaterial.opacity = k;
-    // A piece on its way out keeps its depth (switching it off part-way made a fading building turn see-through in one
-    // frame) and draws after everything else, so it never hides a piece coming in behind it. A piece coming in writes
-    // depth only from half opacity, so a nearly invisible roof never blanks out what is still fading out below it.
-    const out = mid && (this.prog ? g.dir < 0 : g.target < g.t);
-    g.material.depthWrite = !mid || out || k > 0.5;
-    g.mesh.renderOrder = out ? 1.5 : 0;
+    if (g.pre) {
+      if (g.material.transparent !== mid) { g.material.transparent = mid; g.material.needsUpdate = true; }
+      if (g.mesh.customDepthMaterial) g.mesh.customDepthMaterial.opacity = k;
+      // A fading piece: depth from its pre-pass only. Pieces on their way out draw before pieces coming in, so a nearly
+      // invisible roof coming in never blanks out what is still fading out below it.
+      const out = mid && (this.prog ? g.dir < 0 : g.target < g.t);
+      g.material.depthWrite = !mid;
+      g.pre.visible = mid;
+      g.mesh.renderOrder = (out ? ORDER.out : ORDER.in) + g.order;
+      g.pre.renderOrder = g.mesh.renderOrder - 5e-5;
+    }
     const gk = this.glowK(g);   // 0..1 share of the new-piece highlight
     if (g.lines && !this.lineArt) {   // --tour-line edges: drawn-model look; a landing group's edges take the accent briefly
       g.lines.material.opacity = Math.max((this.palette && this.palette.dark ? 0.4 : 0.5), 0.8 * gk) * k;
@@ -361,6 +451,11 @@ export class Stage {
     }
     g.mesh.scale.y = mid ? ps.scaleY : 1;
     g.mesh.position.y = mid ? ps.y : 0;
+    if (g.mid) {   // spread about its own middle
+      const s = ps.spread;
+      g.mesh.scale.x = g.mesh.scale.z = s;
+      g.mesh.position.x = g.mid[0] * (1 - s); g.mesh.position.z = g.mid[1] * (1 - s);
+    }
     if (this.palette) {
       const base = this.palette[g.mat] || this.palette.wall;
       g.material.color.copy(base).lerp(this.palette.accent, (HL[g.mat] ?? 0.42) * g.hl);
@@ -429,6 +524,13 @@ export class Stage {
       if (!busy) { this.drop(b); if (!this.leaving.size) this.frameSun(this.cur.config.shadow.r); }
       busy = busy || was;
     }
+    const cb = this.cur;
+    if (cb.curves.van) {   // the care visit plays once while phase 7 shows; it rewinds only once the van has faded out
+      const on = this.phase === 7, van = cb.groups.find((g) => g.move === 'van');
+      const k = on ? (this.reduced ? 1 : Math.min(1, cb.careK + dt / CARE_DUR)) : van.t > 0 ? cb.careK : 0;
+      if (k !== cb.careK || busy) { cb.careK = k; this.placeCare(cb, careTour(k)); }
+      if (on && k < 1) busy = true;
+    }
     if (this.litK !== this.litTarget) {
       this.litK = this.litTarget > this.litK ? Math.min(1, this.litK + dt / ENTER) : Math.max(0, this.litK - dt / ENTER);
       this.applyLit();
@@ -452,8 +554,8 @@ export class Stage {
     for (const g of cur.groups) {
       g.glowArm = false; g.glowS = null; g.delay = 0;
       if (g.lines && g.from > 0 && shownIn(g, 6, 'orbit')) {   // the finished store as a drawing: each group's own edges, a second material
-        g.ghost = new THREE.LineSegments(g.lines.geometry, new THREE.LineBasicMaterial({ transparent: true, depthWrite: false }));
-        g.ghost.renderOrder = 2;
+        g.ghost = new THREE.LineSegments(g.lines.geometry, new THREE.LineBasicMaterial({ transparent: true }));   // writes depth, as the edges do
+        g.ghost.renderOrder = ORDER.ghost;
         cur.root.add(g.ghost);
       }
     }
@@ -475,7 +577,7 @@ export class Stage {
       this.ringAt[id] = a;
       const m = new THREE.Mesh(ringGeo, this.ringMat);
       m.position.copy(a);
-      m.renderOrder = 3;
+      m.renderOrder = ORDER.ring;
       m.visible = false;
       this.scene.add(m);
       this.rings.push(m);
@@ -500,8 +602,9 @@ export class Stage {
     }
     const gb = PROG_GHOST.day + (PROG_GHOST.draw - PROG_GHOST.day) * (1 - smooth((phi - 0.2) / 0.8));
     const base = pal.dark ? 0.4 : 0.5;
+    const care = careHero(phi);
     for (const g of this.cur.groups) {
-      const t = groupT(g, phi);
+      const t = g.move ? (g.move === 'van' ? care.vanIn : care.manIn) : groupT(g, phi);
       g.t = g.target = t;
       g.dir = g.to < 7 && phi > g.to + 0.45 ? -1 : 1;
       g.hl = g.hlTarget = groupHL(g, phi);
@@ -517,6 +620,7 @@ export class Stage {
         g.ghost.visible = o > 0.004;
       }
     }
+    if (this.cur.curves.van) this.placeCare(this.cur, { ...care, vanIn: 1, manIn: 1 });   // t already carries the appearing
     this.groundMat.color.copy(pal.ground).multiplyScalar(1 - draw);
     this.groundMat.emissive.copy(this.paperIn).multiplyScalar(draw);
     this.applyContact();
@@ -559,6 +663,12 @@ export class Stage {
       this.applyGroup(g);
     }
     this.applyLit();
+    for (const c of this.cache.values()) for (const g of c.groups) if (g.logo && g.logo.dark !== p.dark) {
+      g.logo.map?.dispose();
+      g.logo.dark = p.dark;
+      g.logo.map = wordmark(p.dark, () => { this.dirty = true; this.kick(); });
+      g.logo.needsUpdate = true;
+    }
     if (this.prog) {
       this.paperIn = unToneMap(p.sky);
       this.grid.material.color.copy(p.line);
@@ -905,7 +1015,7 @@ export class Stage {
   // Budget (8.5): over 60 back-to-back frames, an average above 20 ms drops to shadow map 1024 and pixel ratio 1 (once).
   watchBudget(raw) {
     const s = this.slow;
-    if (s.done) return;
+    if (s.done || this.prog) return;   // the Home hero runs its own watchdog (a shadow map swap mid-scroll was a lighting jump)
     if (!this.lastBusy || raw > 0.25) { s.n = 0; s.sum = 0; return; }   // only frames that follow a moving frame count (idle gaps are not slowness)
     s.n++; s.sum += raw * 1000;
     if (s.n < SLOW_FRAMES) return;
@@ -924,10 +1034,7 @@ export class Stage {
     this.lineArt = bg ? new THREE.Color(bg) : null;
     const on = !!this.lineArt;
     for (const c of this.cache.values()) for (const g of c.groups) {
-      g.material.colorWrite = !on;
-      g.material.polygonOffset = on;   // faces sit just behind their own edges, so no edge is half hidden
-      g.material.polygonOffsetFactor = on ? 1.5 : 0;
-      g.material.polygonOffsetUnits = on ? 2 : 0;
+      g.material.colorWrite = !on;   // faces sit just behind their own edges (OFFSET), so no edge is half hidden
       if (g.lines) g.lines.material.opacity = on ? 1 : (this.palette && this.palette.dark ? 0.4 : 0.5);
     }
     this.groundMat.colorWrite = !on;
@@ -966,6 +1073,7 @@ export class Stage {
     for (const c of this.cache.values()) {
       c.root.traverse((o) => { o.geometry && o.geometry.dispose(); o.material && o.material.dispose(); });
       for (const l of c.contact) l.mat.map?.dispose();
+      for (const g of c.groups) { g.material.alphaMap?.dispose(); g.logo?.map?.dispose(); }
     }
     if (this.envTex) this.envTex.dispose();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onLost);

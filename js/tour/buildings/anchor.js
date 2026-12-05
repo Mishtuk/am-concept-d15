@@ -1,6 +1,6 @@
 // A. Anchor store in a shopping centre: ~25,000 sq ft box (50 x 46 m), tall parapet entry, dimmed neighbours, parking.
 // Units are metres. The storefront faces +z; the box spans x -25..25, z -46..0.
-import { rng, lotStripes, lotCars, lightPole } from './common.js';
+import { rng, bay, park, reserve, lightPole } from './common.js';
 
 export const config = {
   target: [0, 1, -12],
@@ -28,7 +28,16 @@ export function build(b) {
     b.box({ p: 0, m: 'ghostGlass', e: false }, 28, 3.2, 0.1, cx, 0.15, 0.05);
     b.box({ p: 0, m: 'ghost' }, 34, 0.3, 2.6, cx, 3.7, 1.3);
   }
-  for (const x of [-48, -16, 16, 48]) for (const z of [18, 44]) lightPole(b, 0, x, z);
+  // the centre's lot (existing): storefront sidewalk z 0..5, fire lane z 5..12, three head-to-head bays with 7.3 m aisles,
+  // a 10 m spine aisle from the door (x -5..5); curbed islands at every row end and mid-run; poles on the head line at the
+  // spine-side caps and the mid islands (27.6 m apart), trees in the outer caps and along the far edge (phase 6)
+  const BAYS = [17.5, 35.8, 54.1], SIDES = [[-61.6, -34, -6.4], [6.4, 34, 61.6]];
+  const lot = [];
+  for (const zc of BAYS) for (const [x0, mid, x1] of SIDES) {
+    lot.push(bay(b, 6, 0, x0, x1, zc, { islands: [mid], ada: zc === BAYS[0] ? 2 : 0, adaAt: Math.abs(x0) < Math.abs(x1) ? x0 : x1 }));
+    for (const x of [mid, Math.abs(x0) < Math.abs(x1) ? x0 : x1]) lightPole(b, 0, x, zc);
+  }
+  for (const sx of [-1, 1]) b.box({ p: 0, m: 'concrete', s: false }, 59, 0.15, 0.4, sx * 34.5, 0, 60.6);   // far curb, open at the spine
 
   // ---- 1 Site and demolition ----
   b.box({ p: [1, 1], m: 'earth', e: false, s: false, a: 'fade' }, 52, 0.06, 48, 0, 0, -23);
@@ -52,7 +61,7 @@ export function build(b) {
   // site fence (until the storefront goes in) and dumpster
   for (const [x0, z0, x1, z1] of [[-27, -48, 27, -48], [-27, -48, -27, 4], [27, -48, 27, 4], [-27, 4, -6, 4], [6, 4, 27, 4]])
     b.wall({ p: [1, 4], m: 'duct', e: false, s: false, a: 'fade' }, x0, z0, x1, z1, 1.8, 0.05);
-  b.box({ p: [1, 4], m: 'steel' }, 2.6, 1.8, 6.8, 33, 0, 12);
+  b.box({ p: [1, 4], m: 'steel' }, 2.6, 1.8, 6.8, 33, 0, 8.5, Math.PI / 2);   // dumpster in the staging lane, clear of the stalls
 
   // ---- 2 Structure and framing ----
   b.box({ p: 2, m: 'concrete', s: false }, 50, 0.15, 46, 0, 0, -23);
@@ -125,22 +134,27 @@ export function build(b) {
   b.box({ p: 5, m: 'wall' }, 3.4, 1.1, 1.6, -16, 0.15, 7.5);
 
   // ---- 6 Opening day ----
-  lotStripes(b, 6, [-62, 62], [[12, 23], [31, 42], [49, 60]], [-4, 4]);
-  for (let x = -3.5; x <= 3.6; x += 1) b.box({ p: 6, m: 'stripe', e: false, s: false, a: 'fade' }, 0.5, 0.012, 6, x, 0.04, 8.5);
-  lotCars(b, 6, rng(4), [-60, 60], [[12, 23], [31, 42], [49, 60]], [-4, 4], 26);
-  for (const x of [-60, 60]) for (const z of [17.5, 36.5, 54.5]) b.tree({ p: 6, a: 'grow' }, x, z, 6.5);
+  const paint = { p: 6, m: 'stripe' };
+  for (const [z, d] of [[8.5, 6], [26.65, 6.8], [44.95, 6.8]])   // zebra crossings on the walk line: fire lane and both aisles
+    for (let x = -3.5; x <= 3.6; x += 1) b.box(paint, 0.5, 0.01, d, x, 0.04, z);
+  for (const sx of [-1, 1]) b.box(paint, 58, 0.01, 0.12, sx * 33, 0.04, 5.4);   // fire-lane line along the curb
+  const slots = lot.flatMap((l) => l.slots);
+  reserve(slots, 9.2, 20.15);   // phase 7: the service van's stall
+  park(b, 6, rng(4), slots, [0, 3], 10, 62);
+  for (const x of [-61.6, 61.6]) for (const z of BAYS) b.tree({ p: 6, a: 'grow' }, x, z, 6.5);   // outer end caps
+  for (const x of [-59, -47, -35, -23, -11, 11, 23, 35, 47, 59]) b.tree({ p: 6, a: 'grow' }, x, 63, 6);   // far landscape strip
   for (const x of [-26, 26]) b.tree({ p: 6 }, x, 3.6, 5);
 
-  // ---- 7 Ongoing care ----
-  b.box({ p: [7, 7], m: 'wall' }, 2.1, 2.5, 5.8, 29, 0.1, 8);
-  b.box({ p: [7, 7], m: 'glass', e: false }, 1.9, 0.9, 0.1, 29, 1.5, 10.92);
-  b.box({ p: [7, 7], m: 'accent', e: false }, 2.12, 0.25, 4.0, 29, 1.2, 7.4);
+  // ---- 7 Ongoing care: the service van comes in down the spine and parks in the free stall nearest the door (never the
+  // fire lane); the handyman walks down the row, over the crossing and in through the doors ----
+  b.careVisit([[2.5, 66], [2.5, 36], [3.6, 29.8], [6.2, 27.6], [8.6, 25.6], [9.2, 23.4], [9.2, 20.4]],
+    [[7.9, 18.6], [7.75, 16], [7.75, 13], [4.2, 11.2], [2, 9.5], [1.6, 5.2], [1.3, 1.2], [1.1, -2.5]]);
 
   // contact shadows: store (from the frame), entry tower, dimmed neighbours
   b.contact(2, 0, -23, 50, 46, 0, 3).contact(2, 0, 1, 21, 3, 0, 1.6).contact(0, -45, -20, 38, 40, 0, 3).contact(0, 45, -20, 38, 40, 0, 3);
 
   b.anchor('site', 0, 1.5, -24).anchor('steel', -15, 8.2, -19).anchor('rtu', 0, 10.2, -38)
     .anchor('interior', 0, 3.5, -36).anchor('storefront', 0, 3, 0.6).anchor('lot', -30, 1, 30)
-    .anchor('roof', -18, 8.2, -40).anchor('lighting', -16, 9.6, 18).anchor('plumbing', 20.2, 8.9, -45.5)
+    .anchor('roof', -18, 8.2, -40).anchor('lighting', 34, 9.6, 17.5).anchor('plumbing', 20.2, 8.9, -45.5)
     .anchor('fixtures', -10, 2.2, -20);
 }

@@ -191,8 +191,8 @@ html.build-scroll .build__inset:not([hidden]) { display: block; }
   html.build-scroll .build__stage { position: absolute; inset: 0; height: auto; }
   /* the scene settles into the page at its foot, so when the frame un-pins the next section reads as the same page */
   html.build-scroll .build__stage::after { content: ""; position: absolute; inset: auto 0 0; height: min(26svh, 14rem); background: linear-gradient(to bottom, transparent, var(--bg)); pointer-events: none; }
-  html.build-scroll .build__paper svg { --cx: calc(50% + (var(--col-w) + 2.5rem) / 2); }
-  html.build-scroll .build__flip img { left: calc(50% + (var(--col-w) + 2.5rem) / 2); right: auto; width: auto; height: 100%; max-width: none; transform: translateX(-50%); }
+  html.build-scroll .build__paper svg { --cx: calc(50% + (var(--col-l) + var(--col-w) + 2.5rem) / 2); }   /* same centre as the model (hero.js shift) */
+  html.build-scroll .build__flip img { left: calc(50% + (var(--col-l) + var(--col-w) + 2.5rem) / 2); right: auto; width: auto; height: 100%; max-width: none; transform: translateX(-50%); }
   html.build-scroll .build__timeline { position: absolute; z-index: 2; left: calc(var(--col-l) + var(--col-w) + 2.5rem); right: var(--col-l); bottom: var(--s-3); padding: var(--s-2) var(--s-4) var(--s-3); border: 1px solid var(--line); border-radius: var(--radius); }
   /* the theme button sits fixed 16px from the bottom right (48px): where the right column edge is closer than that, the
      timeline floats above it instead of running under it */

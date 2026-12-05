@@ -1,6 +1,6 @@
 // B. Inline store in a strip centre: a tenant build-out inside an existing shell. The bay is 12 x 24 m
 // (x -6..6, z -24..0); four dimmed neighbour bays share the walkway canopy. The interior is the point.
-import { rng, lotStripes, lotCars, lightPole } from './common.js';
+import { rng, bay, park, reserve, lightPole } from './common.js';
 
 export const config = {
   target: [0, 0.5, -10],
@@ -9,7 +9,7 @@ export const config = {
   minD: 6,
   maxD: 95,
   walk: { x: 0, z: -1.6, yaw: 0 },
-  bounds: [-34, 34, -31, 33],
+  bounds: [-34, 34, -31, 36],
   shadow: { r: 42, cx: 0, cz: -2 },
 };
 
@@ -49,7 +49,7 @@ export function build(b) {
   const ctx = { e: false, s: false };
 
   // ---- existing centre and shell (p 0) ----
-  b.box({ p: 0, m: 'asphalt', ...ctx, a: 'fade' }, 72, 0.04, 30, 0, 0, 19);
+  b.box({ p: 0, m: 'asphalt', ...ctx, a: 'fade' }, 72, 0.04, 31.5, 0, 0, 19.75);
   b.box({ p: 0, m: 'asphalt', ...ctx, a: 'fade' }, 72, 0.04, 8, 0, 0, -28.5);
   b.box({ p: 0, m: 'concrete', s: false }, 64, 0.15, 4, 0, 0, 2);
   for (const sx of [-1, 1]) {
@@ -71,7 +71,10 @@ export function build(b) {
   b.box({ p: [0, 5], m: 'roof', v: 'orbit', a: 'drop' }, 12.2, 0.25, 9, 0, SH, -19.5);
   b.box({ p: [0, 5], m: 'roof', v: 'walk', a: 'fade' }, 12.2, 0.25, 24, 0, SH, -12);
   b.box({ p: 6, m: 'roof', a: 'fade' }, 12.2, 0.25, 24, 0, SH, -12);
-  for (const x of [-20, 0, 20]) lightPole(b, 0, x, 21, 8);
+  // the centre's lot (existing): sidewalk z 0..4, fire lane z 4..11, a head-to-head bay (11..22), a 7.3 m aisle and a
+  // single row along the far edge, nose to the edge; curbed islands at the row ends and x +-11, poles on those islands
+  const lot = [bay(b, 6, 0, -32.4, 32.4, 16.5, { islands: [-11, 11], ada: 1, adaAt: 0 }), bay(b, 6, 0, -32.4, 32.4, 34.8, { rows: 's', islands: [-11, 11] })];
+  for (const x of [-11, 11]) for (const z of [16.5, 32]) lightPole(b, 0, x, z, 8);
 
   // ---- 1 Interior demolition ----
   const r = rng(7);
@@ -148,15 +151,15 @@ export function build(b) {
   b.box({ p: 5, m: 'steel' }, 3.6, 2.4, 0.6, 0, 0.15, -23.4);
 
   // ---- 6 Opening day ----
-  lotStripes(b, 6, [-33.75, 33.75], [[8, 19], [25, 34]], null);
-  lotCars(b, 6, rng(9), [-33.75, 33.75], [[8, 19], [25, 34]], null, 11);
-  for (const x of [-34, 34]) b.tree({ p: 6 }, x, 13.5, 5.5);
+  const slots = lot.flatMap((l) => l.slots);
+  reserve(slots, 2.75, 19.15);   // phase 7: the service van's stall
+  park(b, 6, rng(9), slots, [0, 2], 8, 40);
+  for (const x of [-32.4, 32.4]) b.tree({ p: 6 }, x, 16.5, 5.5);   // end caps (the far row's caps keep the poles' light clear)
   for (const x of [-9, 9]) b.box({ p: 6, m: 'concrete' }, 1.2, 0.7, 1.2, x, 0.15, 3.4);
 
   // ---- 7 Ongoing care ----
-  b.box({ p: [7, 7], m: 'wall' }, 2.1, 2.5, 5.8, 8.1, 0.1, 6.0);
-  b.box({ p: [7, 7], m: 'glass', e: false }, 1.9, 0.9, 0.1, 8.1, 1.5, 8.92);
-  b.box({ p: [7, 7], m: 'accent', e: false }, 2.12, 0.25, 4.0, 8.1, 1.2, 5.4);
+  b.careVisit([[44, 23.9], [14, 23.9], [5.5, 23.7], [3.2, 22.2], [2.75, 20.6], [2.75, 19.4]],
+    [[1.5, 17.6], [1.375, 14], [1.375, 10.6], [1, 6], [0.6, 2], [0.4, -1.8]]);
 
   // contact shadow: the strip
   b.contact(0, 0, -12, 60, 24, 0, 2.6);

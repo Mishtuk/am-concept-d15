@@ -205,7 +205,7 @@
 @media (min-width: 1100px) {
   .tour-layout.tour-wide { display: grid; grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr); gap: 0; align-items: start; }   /* docked: canvas left (2/3), phase panel right (1/3) */
   .tour-page .tour-stage, .tour-page .tour-loading { height: var(--stage-h); }
-  .tour-picker { position: absolute; top: 6.75rem; left: var(--bleed); z-index: 6; padding: var(--s-1) var(--s-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .tour-picker { position: absolute; top: 8.5rem; left: var(--bleed); z-index: 6; padding: var(--s-1) var(--s-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
   .tour-picker:empty { display: none; }
   .tour-layout.tour-wide .tour-panel { position: static; grid-column: 2; grid-row: 1; margin: 0; height: var(--stage-h); overflow-y: auto; overscroll-behavior: contain; padding: var(--s-4) var(--bleed) var(--s-4) var(--s-4); background: var(--surface); border: 0; border-left: 1px solid var(--line); border-radius: 0; }   /* same top and bottom edges as the canvas; scrolls inside, nothing overlaps the model */
   .tour-layout.tour-wide .tour-panel .numeral { font-size: 2rem; }
@@ -252,39 +252,39 @@
 /* #2 the phase stepper is a band along the top edge of the stage (owner: "more on the model"); the hotspot card and the
    walk pad keep the bottom edge. No glass blur (DESIGN 9): a 90% surface keeps the steps legible over the model. */
 .tour-band {
-  position: absolute; z-index: 5; top: 12px; left: calc(2 * var(--stage-shift-px, 0px) + 12px); right: 12px; padding: 4px;
+  position: absolute; z-index: 5; top: 12px; left: calc(2 * var(--stage-shift-px, 0px) + 12px); right: 12px; padding: 6px 8px 4px;
   background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--line);
 }
 .tour-band[hidden] { display: none; }
 /* Round 3 #6: the phase stepper is a timeline: one thin line, a dot per phase (the chosen phase a larger filled dot), the number or name
    under each dot. Still seven radios in one fieldset (arrow keys, checked state, focus ring); each cell is at least 44 x 56. */
 .tour-band .tour-rule { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 0; }
-.tour-band .tour-step { min-height: 56px; padding: 0 2px 4px; justify-content: flex-start; border-radius: 0; }
-.tour-band .tour-step::before { display: block; top: 13px; left: 0; right: 0; height: 2px; background: var(--field); }
+.tour-band .tour-step { min-height: 64px; padding: 0 2px 6px; justify-content: flex-start; border-radius: 0; }
+.tour-band .tour-step::before { display: block; top: 15px; left: 0; right: 0; height: 3px; background: var(--field); }
 .tour-band .tour-step:first-child::before { left: 50%; }
 .tour-band .tour-step:last-child::before { right: 50%; }
 .tour-band .tour-step::after {
-  display: block; top: 8px; left: 50%; width: 12px; height: 12px; translate: -50% 0; border-radius: 50%;
-  background: var(--surface); border: 2px solid var(--accent); box-sizing: border-box; transition: width .15s, height .15s, top .15s;
+  display: block; top: 7px; left: 50%; width: 18px; height: 18px; translate: -50% 0; border-radius: 50%;
+  background: var(--surface); border: 3px solid var(--accent); box-sizing: border-box; transition: width .15s, height .15s, top .15s;
 }
-.tour-band .tour-step:has(input:checked)::after { top: 4px; width: 20px; height: 20px; background: var(--accent); box-shadow: 0 0 0 3px var(--surface); }
+.tour-band .tour-step:has(input:checked)::after { top: 2px; width: 28px; height: 28px; background: var(--accent); box-shadow: 0 0 0 4px var(--surface); }
 .tour-band .tour-step:hover::after { background: var(--accent); }
-.tour-band .tour-step-n { width: auto; max-width: none; height: auto; margin-top: 26px; border: 0; background: none; font-size: .8125rem; line-height: 1.2; color: var(--muted); }
+.tour-band .tour-step-n { width: auto; max-width: none; height: auto; margin-top: 36px; border: 0; background: none; font-size: var(--step-0, 1rem); line-height: 1.2; color: var(--muted); }
 .tour-band .tour-step:has(input:checked) .tour-step-n, .tour-band .tour-step:has(input:checked) .tour-step-t { color: var(--text); font-weight: 600; background: none; }
 .tour-band .tour-step:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
 .tour-band .tour-step input:focus-visible ~ .tour-step-n { outline: 0; }
 .tour-band .tour-step-t { display: none; }
 .tour-stage { container-type: inline-size; }
 /* names replace the numbers when the stage is wide enough (rem: text zoom pushes the threshold up, so names never overlap) */
-@container (min-width: 38.75rem) {
-  .tour-band .tour-step { min-height: 72px; }
+@container (min-width: 44rem) {
+  .tour-band .tour-step { min-height: 92px; }
   .tour-band .tour-step-n { display: none; }
   .tour-band .tour-step-t {
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
-    margin-top: 26px; font-size: .8125rem; line-height: 1.2; color: var(--muted);
+    margin-top: 36px; font-size: var(--step-0, 1rem); line-height: 1.25; color: var(--muted);
   }
 }
-@media (max-width: 699px) { .tour-band { top: 0; left: 0; right: 0; padding: 2px; border-width: 0 0 1px; } }
+@media (max-width: 699px) { .tour-band { top: 0; left: 0; right: 0; padding: 4px 2px 2px; border-width: 0 0 1px; } }
 /* a stage under 312 px (320 phones) scrolls the line sideways, snapping to a dot; focus scrolls the chosen dot into view */
 @container (max-width: 311px) {
   .tour-band { overflow-x: auto; scroll-snap-type: x proximity; }
@@ -294,9 +294,9 @@
 /* no WebGL: the band leaves the hidden stage and sits above Previous / Next as the same timeline */
 .tour-band.is-flat { position: static; padding: 0; background: none; border: 0; overflow: visible; }
 @media (min-width: 56rem) {
-  .tour-band.is-flat .tour-step { min-height: 72px; }
+  .tour-band.is-flat .tour-step { min-height: 92px; }
   .tour-band.is-flat .tour-step-n { display: none; }
-  .tour-band.is-flat .tour-step-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; margin-top: 26px; font-size: .8125rem; line-height: 1.2; color: var(--muted); }
+  .tour-band.is-flat .tour-step-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; margin-top: 36px; font-size: var(--step-0, 1rem); line-height: 1.25; color: var(--muted); }
 }
 @media (prefers-reduced-motion: reduce) { .tour-band .tour-step::after { transition: none; } }
 /* Home at 1100+: the band's top lines up with the headline panel's */
@@ -359,3 +359,19 @@
 .models .model-groups { gap: var(--s-2); }
 @media (min-width: 1100px) { .models .models-grid { padding-bottom: 0; margin-top: 0; } }
 .tour-page .tour-under, .tour-page .tour-phasebar { margin-inline: var(--bleed, var(--gutter)); }
+
+/* Owner 2026-12-05: the phase control was too small. Panel heading block: kicker at body size, the title a clear step larger */
+.tour-page .tour-panel [data-tp-kicker] { font-size: var(--step-0, 1rem); color: var(--muted); }
+.tour-page .tour-panel h2 { font-size: var(--step-2, 1.75rem); line-height: 1.15; }
+/* docked panel: even padding at every width (it was the page bleed, so at 1920 the text got a sliver); Covered by is a tidy list, photo spans the panel */
+.tour-page .tour-panel [data-tp-cover] { display: flex; flex-direction: column; align-items: flex-start; }
+.tour-page .tour-panel [data-tp-cover] .sep { display: none; }
+.tour-page .tour-panel .fig, .tour-page .tour-panel .fig img { width: 100%; }
+/* 1280+: the panel column is as wide as the rail's gap plus a 25rem reading width, so its content ends on the page's right rail (the header's edge) at every width */
+@media (min-width: 1280px) {
+  .tour-layout.tour-wide { grid-template-columns: minmax(0, 1fr) clamp(20rem, calc(var(--bleed) + 25rem), 44vw); }
+}
+/* stage tools: one compact row sized to its content (the page bleed margin used to squeeze it into two rows) */
+@media (min-width: 1100px) { .tour-page .tour-tools { width: max-content; max-width: calc(100% - 24px - var(--bleed, 0px)); } }
+/* Covered by: normal list spacing (desktop; phones keep the 48px target) */
+@media (min-width: 1100px) { .tour-page .tour-panel .covered a { min-height: 32px; } }

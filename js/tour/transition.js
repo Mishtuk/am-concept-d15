@@ -65,9 +65,11 @@ export function stepToward(t, target, dt) {
 }
 
 /** Pose of a piece: anim 'grow' scales up from the ground, 'drop' settles from above (sinks below on the way out),
- *  'fade' only fades. dir +1 = entering, -1 = leaving. */
+ *  'fade' only fades, 'spread' (flat ground pieces: slab, pad, floor, paving) stays opaque and spreads out from its middle.
+ *  dir +1 = entering, -1 = leaving. */
 export function pose(anim, t, dir = 1) {
   const k = easeInOut(clamp01(t));
+  if (anim === 'spread') return { opacity: 1, scaleY: 1, y: 0, spread: 0.03 + 0.97 * k };
   const p = { opacity: k, scaleY: 1, y: 0 };
   if (k >= 1) return p;
   if (anim === 'grow') p.scaleY = 0.03 + 0.97 * k;
@@ -115,7 +117,7 @@ export const CAM_KEYS = [
   { az: 38, el: 26, dist: 112, tgt: [0, 3, -18] },
   { az: 28, el: 44, dist: 100, tgt: [0, 6, -26] },
   { az: 20, el: 28, dist: 108, tgt: [0, 3, -16] },
-  { az: 8, el: 12, dist: 72, tgt: [0, 3.5, -2] },
+  { az: 2, el: 14, dist: 90, tgt: [0, 3.5, -2] },   // was 8/12/72: the swing out to 6 ran at twice any other step's speed (striped lot strobed)
   { az: -14, el: 18, dist: 125, tgt: [0, 2, 4] },
   { az: -28, el: 24, dist: 105, tgt: [8, 2, 0] },
 ];

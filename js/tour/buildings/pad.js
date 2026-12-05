@@ -1,6 +1,6 @@
 // C. Ground-up retail pad building with a drive-thru lane. Building 18 x 11 m (x -9..9, z -6..5),
 // front faces +z toward the road; the drive-thru lane wraps the rear and right side to a pickup window.
-import { rng, lotStripes, lightPole } from './common.js';
+import { rng, bay, park, reserve, lightPole } from './common.js';
 
 export const config = {
   target: [1, 1.5, -1],
@@ -9,7 +9,7 @@ export const config = {
   minD: 8,
   maxD: 120,
   walk: { x: -4, z: 18, yaw: 0 },
-  bounds: [-32, 32, -24, 34],
+  bounds: [-32, 32, -24, 35],
   shadow: { r: 44, cx: 0, cz: 2 },
 };
 
@@ -17,8 +17,8 @@ export function build(b) {
   const X0 = -9, X1 = 9, Z0 = -6, Z1 = 5, H = 4.6;
 
   // ---- context (p 0): road and two dimmed neighbour pads ----
-  b.box({ p: 0, m: 'asphalt', e: false, s: false, a: 'fade' }, 140, 0.04, 10, 0, 0, 37);
-  b.box({ p: 0, m: 'concrete', s: false }, 140, 0.15, 2.5, 0, 0, 31.2);
+  b.box({ p: 0, m: 'asphalt', e: false, s: false, a: 'fade' }, 140, 0.04, 10, 0, 0, 38.5);
+  b.box({ p: 0, m: 'concrete', s: false }, 140, 0.15, 2.5, 0, 0, 32.7);
   b.box({ p: 0, m: 'ghost' }, 18, 5.5, 14, -52, 0, -2);
   b.box({ p: 0, m: 'ghost' }, 24, 6.5, 16, 54, 0, -6);
   b.box({ p: 0, m: 'asphalt', e: false, s: false, a: 'fade' }, 30, 0.04, 26, -52, 0, 16);
@@ -92,7 +92,7 @@ export function build(b) {
   b.wall({ p: 4, m: 'wall', solid: true }, -1.5, Z0, -1.5, -1, 3, 0.15);
   b.wall({ p: 4, m: 'wall', solid: true }, X0, -2.5, -5, -2.5, 3, 0.15).wall({ p: 4, m: 'wall', solid: true }, -5, Z0, -5, -3.6, 3, 0.15);
   // paving and curbs
-  b.box({ p: 4, m: 'asphalt', e: false, s: false, a: 'fade' }, 62, 0.05, 52, 0, 0, 3.5);
+  b.box({ p: 4, m: 'asphalt', e: false, s: false, a: 'fade' }, 62, 0.05, 53.5, 0, 0, 4.25);
   const curb = { p: 4, m: 'concrete', s: false };
   b.box(curb, 21, 0.15, 3.2, -0.5, 0, 6.6).box(curb, 2.4, 0.15, 13.5, -10.2, 0, -0.5);
   b.box(curb, 0.6, 0.2, 20, 15.4, 0, -0.5).box(curb, 30, 0.2, 0.6, 0, 0, -18.2);
@@ -120,23 +120,25 @@ export function build(b) {
     b.box({ p: 5, m: 'steel', e: false }, 1.4, 0.45, 0.4, x, 0.15, z + 0.75);
   }
   for (const x of [-6, -1, 4]) b.box({ p: 5, m: 'light', e: false, s: false, a: 'fade' }, 1.2, 0.04, 0.6, x, 2.95, 2.2);
-  for (const [x, z] of [[-24, -8], [-24, 22], [20, 22], [24, -16]]) lightPole(b, 5, x, z, 8);
+  // poles: on the lot's head line (mid island, door-side cap) and at the paving edge facing in; never in a lane or a stall
+  for (const [x, z] of [[-11.6, 19.8], [6.4, 19.8], [-30.4, -8], [30.4, 20], [30.4, -16]]) lightPole(b, 5, x, z, 8);
 
   // ---- 6 Opening day ----
-  lotStripes(b, 6, [-29.7, 5.4], [[12, 23]], null);
+  // one head-to-head bay between a 6.1 m front aisle and a 5.7 m back aisle; islands and curbs come with the paving
+  const lot = bay(b, 6, 4, -29.6, 6.4, 19.8, { islands: [-11.6], ada: 1, adaAt: 6.4 });
   const lane = { p: 6, m: 'stripe', e: false, s: false, a: 'fade' };
   b.box(lane, 0.12, 0.012, 22, 12.0 - 2.4, 0.06, -3.5);
   b.box(lane, 26, 0.012, 0.12, 0, 0.06, -13.8);
   for (const z of [-8, -2, 4]) b.box(lane, 0.5, 0.012, 1.6, 12.6, 0.06, z).box(lane, 1.3, 0.012, 0.4, 12.6, 0.06, z + 0.9);
-  for (const [x, z, ry] of [[12.4, 8.5, 0], [12.4, 0.6, 0], [12.4, -8, 0], [-6, -16, -Math.PI / 2]]) b.car({ p: 6, a: 'drop' }, x, z, ry);
-  for (const [x, z, ry] of [[-25.65, 15, Math.PI], [-17.55, 20, 0], [-9.45, 15, Math.PI], [-1.35, 20, 0], [-14.85, 15, Math.PI]])
-    b.car({ p: 6, a: 'drop' }, x, z, ry);
-  for (const [x, z] of [[22, -10], [-29, 4], [27, 26], [-29, 26], [18, 26]]) b.tree({ p: 6 }, x, z, 5.5);
+  // drive-thru queue: along the back lane toward +x, then up the right lane to the window (x 9.9, z 0)
+  for (const [x, z, ry] of [[12.4, 8.5, 0], [12.4, 0.6, 0], [12.4, -8, 0], [-6, -16, Math.PI / 2]]) b.car({ p: 6, a: 'drop' }, x, z, ry);
+  reserve(lot.slots, -5.35, 17.15);   // phase 7: the service van's stall
+  park(b, 6, rng(5), lot.slots, [2.5, 5], 8, 36);
+  for (const [x, z] of [[22, -10], [-29.6, 19.8], [-32.5, 4], [32.5, 28], [-32.5, -18]]) b.tree({ p: 6 }, x, z, 5.5);
 
   // ---- 7 Ongoing care ----
-  b.box({ p: [7, 7], m: 'wall' }, 2.1, 2.5, 5.8, 22, 0.1, 13);
-  b.box({ p: [7, 7], m: 'glass', e: false }, 1.9, 0.9, 0.1, 22, 1.5, 15.92);
-  b.box({ p: [7, 7], m: 'accent', e: false }, 2.12, 0.25, 4.0, 22, 1.2, 12.4);
+  b.careVisit([[-38, 12.3], [-14, 12.3], [-8.2, 12.6], [-5.8, 14.2], [-5.35, 15.8], [-5.35, 17]],
+    [[-4.1, 18.6], [-4, 15.6], [-3.98, 14.3], [-2.5, 11], [1, 8.6], [2.2, 6.2], [2.4, 4.6], [2.5, 2.8]]);
 
   // contact shadows: the pad building (from the frame) and the neighbour pads
   b.contact(2, 0, -0.5, 18, 11, 0, 1.8).contact(0, -52, -2, 18, 14, 0, 2.2).contact(0, 54, -6, 24, 16, 0, 2.2);

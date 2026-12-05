@@ -1032,7 +1032,7 @@ dialog.bv[open] { display: block; animation: fade 150ms ease-out; }
 .bv-logo img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; min-height: 0; }
 .bv-logo:has(.logo-name:not([hidden])) img { max-height: 1.75rem; }
 .bv-title { grid-area: title; justify-self: start; margin: 0; font-size: var(--step-2); overflow-wrap: anywhere; }
-.bv-title:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+.bv-title:focus { outline: none; }   /* focused by script on open so readers hear it; not in the tab order, so no ring */
 .bv-top .pv-close { grid-area: close; }
 .bv [hidden] { display: none !important; }
 .bv-page { margin-top: var(--s-1); }
@@ -1168,6 +1168,7 @@ dialog.bv[open] { display: block; animation: fade 150ms ease-out; }
 .facts-band .facts dd.word { font-size: calc(var(--numeral) * .5); line-height: 1.9; }
 .offset-text h2 { margin-bottom: var(--s-3); }
 .split-head .sec-lede .arrow-link { display: flex; margin-top: var(--s-1); }
+.split-head .sec-lede > .arrow-link:only-child { margin-top: 0; }
 
 /* ---------- round 3: About (audit B4, S5) ---------- */
 .about-hero { padding-block: 0; }
@@ -1274,3 +1275,5 @@ dialog.bv[open] { display: block; animation: fade 150ms ease-out; }
   .gallery > .g-w2 { grid-column: span 2; }
   .gallery > .g-w2 .frame { aspect-ratio: 2 / 1; }
 }
+/* Home "What do you need today?": cards run full width under the head so the photos render ~350px wide, not ~220 */
+@media (min-width: 820px) { .closer.sec .rail > .rail-head, .closer.sec .rail > .rail-body { grid-column: 1 / -1; } .closer.sec .rail-head { margin-bottom: var(--s-4); } }

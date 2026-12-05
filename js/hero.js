@@ -23,7 +23,7 @@ function init(root) {
   const desk = () => innerWidth >= 1100;
   let mode = '', marks = null, shift = 0;
   let phiT = 0, phiD = 0, cur = -1;
-  let raf = 0, last = 0, inView = true, idleT = 0;
+  let raf = 0, last = 0, inView = true;
   let gl = null, flip = null;
   // phase 7: the care circles and their popover (the dots and, on desktop, the phase card are never covered)
   const care = careSpots({ root, stage, reduced,
@@ -37,7 +37,9 @@ function init(root) {
     const hh = head ? Math.round(head.getBoundingClientRect().height) : 0;
     root.style.setProperty('--head-h', `${hh}px`);
     root.style.setProperty('--strip-h', `${Math.round(strip)}px`);
-    shift = mode === 'scroll' && desk() && stage.clientWidth ? (panel.offsetWidth + 40) / 2 / stage.clientWidth : 0;
+    // the model centres in the area right of the text column (its right edge, not its width: on wide screens the column
+    // starts well in from the left, and the phase card sat over the roof's care circle)
+    shift = mode === 'scroll' && desk() && stage.clientWidth ? (panel.getBoundingClientRect().right - stage.getBoundingClientRect().left + 40) / 2 / stage.clientWidth : 0;
     if (gl) gl.s.resize();
     if (mode !== 'scroll') { marks = null; return; }
     const sy = scrollY, fh = frame.offsetHeight;
@@ -112,7 +114,6 @@ function init(root) {
   }
 
   // ---------- one loop: damped phi -> CSS var, dots, stage (runs only while something moves and the hero is on screen) ----------
-  let dprLow = false;
   const frames = [];
   function render(force = false) {
     root.style.setProperty('--phi', phiD.toFixed(3));
@@ -130,10 +131,9 @@ function init(root) {
       phiD = dampPhi(phiD, phiT, dt);   // frame-rate independent; pieces, camera, light and shadows all follow this one value
     } else phiD = phiT;
     const moving = Math.abs(phiT - phiD) > 5e-4;
-    if (gl && moving) { if (!dprLow) { dprLow = true; setDpr(1.5); } watch(dt); }
+    if (gl && moving) watch(dt);
     render(!moving);
     if (moving) raf = requestAnimationFrame(tick);
-    else { clearTimeout(idleT); idleT = setTimeout(() => { if (gl && dprLow) { dprLow = false; setDpr(innerWidth < 820 ? 1.5 : 2); gl.s.render(true); } }, 250); }
   }
   function setDpr(max) {
     const r = Math.min(devicePixelRatio || 1, max, gl.cap || 9);
@@ -183,7 +183,9 @@ function init(root) {
     try {
       const [{ Stage }, { readPalette, watchTheme }] = await Promise.all([import('./tour/stage.js'), import('./tour/theme.js')]);
       canvas.hidden = false;
-      const s = new Stage(canvas, { reduced: reduced(), compact: true, antialias: desk(), shift: () => shift, onFail: dropGL,
+      // MSAA on phones too (was desktop only): without it every 1 px edge crawled as the camera moved (flicker meter at
+      // 390x844: p90 2497 -> 991); the phone canvas is small, so it cost about nothing (hero-perf 390, 4x CPU: 87 -> 82 fps)
+      const s = new Stage(canvas, { reduced: reduced(), compact: true, antialias: true, shift: () => shift, onFail: dropGL,
         onFrame: (cam) => { if (gl) care.frame(cam, gl.s.ringAt); } });
       s.applyPalette(readPalette());
       s.setBuilding('A', 6, true);
@@ -199,6 +201,7 @@ function init(root) {
       }
       s.prog.last = null;
       gl = { s, unwatch: watchTheme((p) => { s.applyPalette(p); s.render(true); }) };
+      setDpr(1.5);   // one pixel ratio, scrolling or still (sharpening 250 ms after each wheel pause read as a flicker)
       s.setActive(inView && !document.hidden);
       configureGL();
       render(true);

@@ -7,6 +7,7 @@
     "name": "Burlington, Columbia, MD",
     "path": "/am-concept-d15/projects/burlington-columbia-md.html",
     "month": "2026-11",
+    "finished": false,
     "photos": [
      "job-anchor-columbia-md-p3-1",
      "job-anchor-columbia-md-p1-1",
@@ -22,6 +23,7 @@
     "name": "Burlington, Montgomery Village, MD",
     "path": "/am-concept-d15/projects/burlington-montgomery-village-md.html",
     "month": "2026-06",
+    "finished": true,
     "photos": [
      "job-anchor-montgomery-village-md-p6-1",
      "job-anchor-montgomery-village-md-p6-2",
@@ -44,6 +46,7 @@
     "name": "HomeGoods, Bridgeville, PA",
     "path": "/am-concept-d15/projects/homegoods-bridgeville-pa.html",
     "month": "2026-08",
+    "finished": false,
     "photos": [
      "job-anchor-bridgeville-pa-2-p4-1",
      "job-anchor-bridgeville-pa-2-p1-1",
@@ -59,6 +62,7 @@
     "name": "HomeGoods, Brick, NJ",
     "path": "/am-concept-d15/projects/homegoods-brick-nj.html",
     "month": "2026-05",
+    "finished": false,
     "photos": [
      "job-anchor-brick-nj-p5-1",
      "job-anchor-brick-nj-p4-1",
@@ -75,6 +79,7 @@
     "name": "Marshalls, Buffalo, NY",
     "path": "/am-concept-d15/projects/marshalls-buffalo-ny.html",
     "month": "2026-05",
+    "finished": false,
     "photos": [
      "job-anchor-buffalo-ny-p4-1",
      "job-anchor-buffalo-ny-p4-2",
@@ -88,6 +93,7 @@
     "name": "Marshalls, Cheektowaga, NY",
     "path": "/am-concept-d15/projects/marshalls-cheektowaga-ny.html",
     "month": "2026-05",
+    "finished": true,
     "photos": [
      "job-anchor-cheektowaga-ny-p6-3",
      "job-anchor-cheektowaga-ny-p6-1",
@@ -107,6 +113,7 @@
     "name": "Ross, Howell, NJ",
     "path": "/am-concept-d15/projects/ross-howell-nj.html",
     "month": "2026-10",
+    "finished": false,
     "photos": [
      "job-anchor-howell-nj-p3-1",
      "job-anchor-howell-nj-p2-1",
@@ -118,6 +125,7 @@
     "name": "Ross, Sunnyside, NY",
     "path": "/am-concept-d15/projects/ross-sunnyside-ny.html",
     "month": "2026-09",
+    "finished": false,
     "photos": [
      "job-anchor-sunnyside-ny-p5-1",
      "job-anchor-sunnyside-ny-p1-1",
@@ -140,6 +148,7 @@
     "name": "Ross, Parsippany, NJ",
     "path": "/am-concept-d15/projects/ross-parsippany-nj.html",
     "month": "2026-06",
+    "finished": false,
     "photos": [
      "job-anchor-parsippany-nj-p4-1",
      "job-anchor-parsippany-nj-p2-1",
@@ -153,6 +162,7 @@
     "name": "Ross, Somers Point, NJ",
     "path": "/am-concept-d15/projects/ross-somers-point-nj.html",
     "month": "2026-05",
+    "finished": false,
     "photos": [
      "job-anchor-somers-point-nj-p3-1",
      "job-anchor-somers-point-nj-p1-1",
@@ -169,6 +179,7 @@
     "name": "Ross, Lake Grove, NY",
     "path": "/am-concept-d15/projects/ross-lake-grove-ny.html",
     "month": "2026-03",
+    "finished": true,
     "photos": [
      "job-anchor-lake-grove-ny-p2-1"
     ]
@@ -183,6 +194,7 @@
     "name": "Sierra, Bridgeville, PA",
     "path": "/am-concept-d15/projects/sierra-bridgeville-pa.html",
     "month": "2026-10",
+    "finished": true,
     "photos": [
      "job-anchor-bridgeville-pa-p6-1",
      "job-anchor-bridgeville-pa-p5-1",
@@ -207,6 +219,35 @@
   "extras": [
    "comp-ulta",
    "brand-ulta-storefront"
+  ]
+ },
+ "michaels": {
+  "page": null,
+  "jobs": [],
+  "extras": [
+   "brand-michaels-storefront",
+   "brand-michaels-brick"
+  ]
+ },
+ "tj-maxx": {
+  "page": null,
+  "jobs": [],
+  "extras": [
+   "brand-tjmaxx-storefront"
+  ]
+ },
+ "cava": {
+  "page": null,
+  "jobs": [],
+  "extras": [
+   "brand-cava-storefront"
+  ]
+ },
+ "petco": {
+  "page": null,
+  "jobs": [],
+  "extras": [
+   "brand-petco-storefront"
   ]
  }
 }

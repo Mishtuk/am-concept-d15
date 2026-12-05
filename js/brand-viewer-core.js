@@ -14,23 +14,34 @@ export const safeLogo = (f) => (typeof f === 'string' && /^media\/brands-color\/
 /** "October 2026 · 3 photos". */
 export const jobLine = (job) => [monthLabel(job.month), `${job.photos.length} ${job.photos.length === 1 ? 'photo' : 'photos'}`].filter(Boolean).join(' · ');
 
+/** The most cards one brand shows: a small, ordered set rather than every photo ever posted. */
+export const MAX_CARDS = 6;
+const clean = (t) => (typeof t === 'string' ? t : '');
+
 /**
- * What the dialog shows for a brand slug: { name, logo, nameLabel, url, page, jobs: [{ name, href, line, slugs }], empty }.
- * `brands` is brands.json, `work` is brand-work.json (jobs per brand slug, cover photo first). Null for an unknown slug.
+ * What the dialog shows for a brand slug: { name, logo, nameLabel, url, page, cards: [{ name, href, line, slugs, finished }], empty }.
+ * `brands` is brands.json, `work` is brand-work.json (jobs per brand slug, cover photo first), `photos` is an optional
+ * Map slug -> photos.json entry (`cap`, `finish`). Order: finished-store photos first, then notable in-progress work;
+ * each loose gallery photo is its own card, named by its caption (store, town) when known. Null for an unknown slug.
  */
-export function brandView(slug, brands, work) {
+export function brandView(slug, brands, work, photos) {
   const b = (Array.isArray(brands) ? brands : []).find((x) => x && x.slug === slug && typeof x.name === 'string');
   if (!b) return null;
   const w = (work && work[slug]) || {};
-  const jobs = (Array.isArray(w.jobs) ? w.jobs : []).map((j) => ({
-    name: String(j.name), href: safeJobPath(j.path), line: jobLine({ month: j.month, photos: Array.isArray(j.photos) ? j.photos : [] }),
-    slugs: (Array.isArray(j.photos) ? j.photos : []).filter((s) => typeof s === 'string'),
-  })).filter((j) => j.href && j.slugs.length);
-  const extra = (Array.isArray(w.extras) ? w.extras : []).filter((s) => typeof s === 'string');
+  const jobs = (Array.isArray(w.jobs) ? w.jobs : []).map((j) => {
+    const slugs = (Array.isArray(j.photos) ? j.photos : []).filter((s) => typeof s === 'string');
+    const finished = j.finished === true;
+    return { name: String(j.name), href: safeJobPath(j.path), finished, slugs, line: [finished ? 'Finished store' : 'In construction', jobLine({ month: j.month, photos: slugs })].join(' · ') };
+  }).filter((j) => j.href && j.slugs.length);
+  const get = (s) => (photos && typeof photos.get === 'function' ? photos.get(s) : null);
+  const loose = (Array.isArray(w.extras) ? w.extras : []).filter((s) => typeof s === 'string').map((s) => {
+    const p = get(s), finished = !p || p.finish !== 'progress';
+    return { name: clean(p && p.cap) || `${b.name} store`, href: null, finished, slugs: [s], line: finished ? 'Finished store' : 'In construction' };
+  });
+  const cards = [...loose.filter((c) => c.finished), ...jobs.filter((c) => c.finished), ...loose.filter((c) => !c.finished), ...jobs.filter((c) => !c.finished)].slice(0, MAX_CARDS);
   return {
-    extra: extra.length ? { name: `More ${b.name} photos from NMBOC`, slugs: extra, line: `${extra.length} ${extra.length === 1 ? 'photo' : 'photos'}` } : null,
     name: b.name, logo: safeLogo(b.file), width: +b.width || 0, height: +b.height || 0, nameLabel: b.nameLabel === true,
-    url: safeUrl(b.url), page: safeBrandPath(w.page), jobs,
-    empty: jobs.length || extra.length ? '' : `No job photos for ${b.name} on this site yet.`,
+    url: safeUrl(b.url), page: safeBrandPath(w.page), cards,
+    empty: cards.length ? '' : `We have no photos of ${b.name} stores on this site yet.`,
   };
 }

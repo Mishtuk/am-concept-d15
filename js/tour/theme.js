@@ -61,6 +61,7 @@ export function readPalette() {
     // HQ walls and roof in the real building's colours (owner r3: from public map views), pulled toward the theme
     clad: mix(base.wall, new THREE.Color('#3556a0'), dark ? 0.6 : 0.85),     // blue metal-panel warehouse walls
     stucco: mix(base.wall, new THREE.Color('#d4c09e'), dark ? 0.6 : 0.75),   // tan office front
+    stone: mix(base.wall, new THREE.Color('#9c988f'), dark ? 0.5 : 0.75),   // grey fieldstone wainscot on the blue gable building
     tar: dark ? mix(base.ground, base.wall, 0.28) : mix(base.steel, base.ground, 0.12),   // dark flat membrane roof
     duct: mix(base.steel, base.wall, 0.5),
     wood: mix(base.wall, base.accent, 0.28),
