@@ -83,8 +83,8 @@
 .build__hot:hover .build__hot-ring, .build__hot[aria-expanded="true"] .build__hot-ring { width: 16px; height: 16px; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .build__hot:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .build__hots:not(.is-list) .build__hot-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* no WebGL: the same buttons as a row of labelled chips over the still */
-.build__hots.is-list { inset: var(--s-2) var(--s-2) auto; display: flex; flex-wrap: wrap; gap: var(--s-1); }
+/* no WebGL: the same buttons as a row of labelled chips over the still (only while shown: [hidden] must still win) */
+.build__hots.is-list:not([hidden]) { inset: var(--s-2) var(--s-2) auto; display: flex; flex-wrap: wrap; gap: var(--s-1); }
 .build__hots.is-list .build__hot { position: static; display: inline-flex; gap: .5rem; width: auto; margin: 0; padding: 0 .875rem 0 .75rem; border: 1px solid var(--field); border-radius: 999px; background: var(--surface); font: 600 var(--step--1)/1.2 var(--font-body); }
 @media (min-width: 1100px) { html.build-scroll .build__hots.is-list { top: var(--s-3); left: calc(var(--col-l) + var(--col-w) + 2.5rem); right: var(--col-l); } }
 .build__hots.is-list .build__hot-ring { flex: none; width: 10px; height: 10px; box-shadow: none; }
@@ -159,6 +159,29 @@ html.build-scroll .build__card a { scroll-margin-top: calc(var(--head-h) + var(-
 html.build-scroll .build__tail { height: 10svh; }   /* phones: under the pinned frame the tail is blank page, so it only holds the finished store briefly */
 @media (min-width: 1100px) { html.build-scroll .build__tail { height: 30svh; } }
 html.build-scroll .build__inset:not([hidden]) { display: block; }
+
+/* ---------- phones and tablets (review-3 S3-1): the model leads the first screen, then the h1 and the two buttons; the lede,
+   911 line and tour links follow. 390x844 and 360x740: stage about 32% of the screen, "Request service" above the action bar.
+   Scroll mode: the frame pins from the start and the intro slides under it; tap and no-JS: the frame simply comes first. ---------- */
+@media (max-width: 1099px) {
+  .build { --stage-h: clamp(220px, min(36svh, 100svh - 510px), 360px); }   /* 844 tall: 304 px; 740: 230 px (31%) */
+  .build__intro { padding-top: var(--s-3); }
+  .build__panel .actions { margin-top: var(--s-3); }
+  .build__panel { display: flex; flex-direction: column; }
+  .build__panel > :is(.lede, .emergency-line, .build__cue, .build__foot) { order: 1; }
+  .build__eyebrow { margin-bottom: var(--s-1); }
+  .build__dim, html.build-scroll .build__cue { display: none; }
+  html.build-scroll .build { grid-template-rows: var(--frame-h) auto auto; }
+  html.build-scroll .build__frame { grid-row: 1 / 4; }
+  html.build-scroll .build__intro { grid-row: 2; }
+  html:not(.build-scroll) .build { display: flex; flex-direction: column; }
+  html:not(.build-scroll) .build__frame { order: -1; }
+  html:not(.build-scroll) .build__stage { aspect-ratio: auto; height: var(--stage-h); }
+  /* tap: the Previous / Next row also sits in the first screen, so the stage gives up that row and the phase line goes
+     (the dot in aria-current and the one card below already name the phase) */
+  html.build-tap .build { --stage-h: clamp(180px, min(36svh, 100svh - 560px), 360px); }
+  html.build-tap .build__now { display: none; }
+}
 
 @media (min-width: 1100px) {
   html.build-scroll .build { grid-template-rows: auto auto; }

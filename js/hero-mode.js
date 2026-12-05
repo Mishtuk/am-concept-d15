@@ -6,8 +6,8 @@
   var rm = matchMedia('(prefers-reduced-motion: reduce)').matches || d.getAttribute('data-motion') === 'off';
   var scroll = !rm && innerHeight >= 560;
   d.classList.add(scroll ? 'build-scroll' : 'build-tap');
-  // tap mode shows the finished-store still first (the LCP): fetch it now at high priority. Scroll mode draws the inline
-  // blueprint instead, so the still keeps loading="lazy" there and is never downloaded while hidden (audit-1 S8).
+  // tap mode shows the finished-store still first (the LCP): start it from the head, before the img is parsed. The img itself
+  // is eager + fetchpriority="high" (review-3 S3-2: a lazy LCP image waits for layout); in scroll mode it is a ~25 KB cost.
   if (!scroll) {
     var l = document.createElement('link');
     l.rel = 'preload'; l.as = 'image'; l.type = 'image/webp'; l.fetchPriority = 'high'; l.setAttribute('fetchpriority', 'high');

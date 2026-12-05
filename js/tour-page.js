@@ -118,7 +118,7 @@ if (frame && root && panel) {
       return;
     }
     els.kicker.textContent = `${b.name} · ${data.ui.phaseOf.replace('{n}', phase).replace('{total}', data.phases.length)}`;
-    els.n.textContent = String(phase);
+    els.n.textContent = String(phase).padStart(2, '0');
     els.title.textContent = ph.title;
     els.text.textContent = b.phases[String(phase)] || '';
     fillCover(els.cover, phase);
@@ -166,7 +166,7 @@ if (frame && root && panel) {
       const n = document.createElement('span');
       n.className = 'numeral';
       n.setAttribute('aria-hidden', 'true');
-      n.textContent = String(ph.n);
+      n.textContent = String(ph.n).padStart(2, '0');
       const name = document.createElement('strong');
       name.textContent = ph.short;
       const line = document.createElement('span');

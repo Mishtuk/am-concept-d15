@@ -526,6 +526,7 @@ main section > h2 { margin-bottom: var(--s-2); }
 .sales-line p + p { margin-top: var(--s-2); }
 /* national accounts: facts in a crop-mark frame, ruled sections with a label column */
 .frame.fit { aspect-ratio: auto; padding: var(--s-4); background: var(--surface); }
+.frame.fit::before { display: none; }   /* brackets are for images only (round 3 N3-2) */
 .nat-facts { margin: 0; border-top: 0; padding-top: 0; }
 .nat-facts { gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); }
 .nat-facts dd { overflow-wrap: anywhere; }

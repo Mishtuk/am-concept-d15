@@ -43,7 +43,7 @@ function init(root) {
     const sy = scrollY, fh = frame.offsetHeight;
     const bar = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
     const line = desk() ? hh + fh / 2 : hh + fh + (innerHeight - hh - fh - bar) / 2;
-    const start = desk() ? Math.max(0, root.getBoundingClientRect().top + sy - hh) : $('.build__intro').getBoundingClientRect().bottom + sy - hh;
+    const start = root.getBoundingClientRect().top + sy - hh;   // phones too: the frame leads, so the build starts on the first scroll
     marks = [Math.max(0, start), ...cards.map((c) => { const r = c.getBoundingClientRect(); return r.top + sy + r.height / 2 - line; })];
   }
 
